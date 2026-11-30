@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
 import type { ServerConnectionState } from '../serverConnectionStore'
+import type { PanelId } from './panelLayoutConfig'
 
 export type MainNavItem = {
-  id: string
+  id: PanelId
   label: string
 }
 
 type MainLayoutProps = {
   children: ReactNode
   navItems: MainNavItem[]
-  activeNavItem: string
+  activeNavItem: PanelId
   connectionState: ServerConnectionState
   serverAddress: string
-  onNavigate: (id: string) => void
+  onNavigate: (id: PanelId) => void
 }
 
 const connectionLabels: Record<ServerConnectionState, string> = {
@@ -40,6 +41,7 @@ export function MainLayout({
               key={item.id}
               className={`nav-item ${activeNavItem === item.id ? 'active' : ''}`}
               aria-current={activeNavItem === item.id ? 'page' : undefined}
+              type="button"
               onClick={() => onNavigate(item.id)}
             >
               {item.label}
@@ -53,7 +55,7 @@ export function MainLayout({
         </div>
       </header>
 
-      <div className="main-layout-body">{children}</div>
+      <main className="main-layout-body">{children}</main>
 
       {/* TODO(alarm-host): Toast와 알림 UI는 요구사항에 따라 Electron main 프로세스로 이관할 수 있다. */}
       {/* Connection state is rendered from Zustand; all content outside server settings is gated. */}

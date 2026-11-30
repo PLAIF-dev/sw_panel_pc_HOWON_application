@@ -3,10 +3,13 @@ import { join } from 'node:path'
 
 function createWindow() {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 640,
+    width: 1920,
+    height: 1080,
+    minWidth: 1920,
+    minHeight: 1080,
+    maxWidth: 1920,
+    maxHeight: 1080,
+    resizable: false,
     fullscreen: true,
     kiosk: true,
     autoHideMenuBar: true,

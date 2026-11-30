@@ -18,12 +18,12 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { width: 100%; height: 100%; min-width: 1024px; min-height: 0; margin: 0; overflow: hidden; }
-body { height: 100dvh; }
+html, body, #root { width: 1920px; height: 1080px; min-width: 1920px; max-width: 1920px; min-height: 1080px; max-height: 1080px; margin: 0; overflow: hidden; }
+body { height: 1080px; }
 button { color: inherit; font: inherit; }
 button:focus-visible { outline: 3px solid #85b2ff; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .46; }
-.main-layout { width: 100%; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #f2f3f5; }
+.main-layout { width: 1920px; height: 1080px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #f2f3f5; }
 .main-layout-body { min-height: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 .connection-gate { position: relative; min-width: 0; }
 .connection-gate.is-dimmed::after { position: absolute; z-index: 5; inset: 0; content: ''; background: rgb(232 235 239 / 58%); cursor: not-allowed; }
@@ -44,11 +44,19 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .connection-connected .status-dot { background: #2a8a4a; box-shadow: 0 0 0 4px #eaf6ed; }
 .connection-pill small { max-width: 145px; overflow: hidden; color: #9aa3ae; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .status-dot { width: 9px; height: 9px; display: inline-block; flex: 0 0 auto; border-radius: 50%; background: #d89b45; box-shadow: 0 0 0 4px #fbf3e6; }
-.page-content { width: 100%; max-width: 1920px; min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; margin: 0 auto; padding: 28px 38px 22px; }
-.panel { min-width: 0; padding: 26px 28px; border: 1px solid #c4c9d0; border-radius: 10px; background: var(--panel); box-shadow: none; }
-.column-stack { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.monitor-layout { display: grid; grid-template-columns: minmax(490px, .82fr) minmax(600px, 1.18fr); gap: 20px; align-items: stretch; }
-.right-column { min-height: 734px; }
+.page-content { width: 100%; max-width: 1920px; min-height: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; margin: 0 auto; padding: 34px 48px 24px; }
+.page-content > .connection-gate { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.page-content > .connection-gate > .configured-grid { min-height: 0; flex: 1; }
+.configured-grid { width: 100%; height: 100%; min-height: 0; flex: 1; display: grid; gap: 24px; align-items: stretch; }
+.configured-grid-block { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.configured-grid-block > .panel, .configured-grid-block > .connection-gate { min-height: 0; flex: 1; }
+.configured-grid-block > .connection-gate { display: flex; flex-direction: column; }
+.configured-grid-block > .connection-gate > .panel { min-height: 0; flex: 1; }
+.panel-layout-error { display: flex; flex-direction: column; gap: 8px; padding: 24px; border: 1px solid #d98f8f; border-radius: 10px; color: #8f3030; background: #fff4f4; }
+.panel-layout-error span { font-size: 13px; }
+.panel { min-width: 0; min-height: 0; flex: 1; padding: 30px 32px; border: 1px solid #c4c9d0; border-radius: 10px; background: var(--panel); box-shadow: none; }
+.column-stack { width: 100%; height: 100%; min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 22px; }
+.right-column { min-height: 0; }
 .section-heading { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .section-heading h1, .section-heading h2 { margin: 3px 0 0; color: var(--ink); font-size: 23px; font-weight: 750; letter-spacing: -.035em; }
 .counter-badge, .range-chip, .recipe-tag { padding: 8px 12px; border: 1px solid #dce8fb; border-radius: 7px; color: var(--blue); background: #f3f7fd; font-size: 13px; font-weight: 700; white-space: nowrap; }
@@ -78,7 +86,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .run-actions .danger-outline { color: #b74d52; }
 .helper-text { margin: 12px 2px 0; color: #969fac; font-size: 12px; }
 .right-column .panel { flex: 1; }
-.summary-panel { min-height: 340px; }
+.summary-panel { min-height: 0; }
 .selected-recipe-strip { display: flex; align-items: center; gap: 12px; margin: 15px 0 14px; padding: 12px 14px; border-radius: 8px; background: #f6f8fb; }
 .selected-recipe-strip span:first-child { color: #7d8897; font-size: 13px; }
 .selected-recipe-strip strong { font-size: 15px; }
@@ -113,8 +121,6 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .magnet-card > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .magnet-card .touch-button { min-height: 53px; }
 
-.parameter-layout { display: grid; grid-template-columns: minmax(580px, 1fr) minmax(330px, 390px); gap: 20px; min-height: 745px; }
-.parameter-panel, .keypad-panel { min-height: 745px; }
 .parameter-panel { display: flex; flex-direction: column; }
 .parameter-panel .panel-description { margin-bottom: 18px; }
 .parameter-table { border-top: 1px solid var(--line); }
@@ -149,7 +155,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .keypad-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .keypad-bottom .touch-button { min-height: 51px; padding: 8px; font-size: 14px; }
 
-.statistics-panel { min-height: 745px; display: flex; flex-direction: column; }
+.statistics-panel { min-height: 0; display: flex; flex-direction: column; }
 .stats-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin: 18px 0; }
 .stats-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border: 1px solid #e5e9ef; border-radius: 9px; background: #fbfcfd; }
 .stats-summary small { color: #8c97a4; font-size: 12px; }
@@ -169,8 +175,6 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .table-foot > span:last-child { display: flex; align-items: center; gap: 8px; }
 .table-foot .status-dot { width: 7px; height: 7px; box-shadow: none; }
 
-.settings-layout { display: grid; grid-template-columns: minmax(580px, 1fr) minmax(340px, 420px); gap: 20px; min-height: 745px; }
-.favorites-settings, .server-settings { min-height: 745px; }
 .favorites-settings .panel-description { margin-bottom: 20px; }
 .favorite-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .favorite-slot { position: relative; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; border: 1px dashed #adc4e4; border-radius: 9px; background: #fbfdff; }
@@ -204,9 +208,6 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .server-footnote p { margin: 0; color: #8994a1; font-size: 11px; line-height: 1.55; }
 .api-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 17px; border-top: 1px solid #edf0f3; color: #9aa3ae; font-size: 11px; }
 .api-notice b { color: #bf8d44; font-size: 11px; }
-.app-footer { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 40px; border-top: 1px solid #e0e5eb; color: #9ba4af; background: #fff; font-size: 10px; font-weight: 650; letter-spacing: .08em; }
-.app-footer b { margin-right: 7px; color: var(--blue); font-weight: 800; }
-.app-footer i { width: 6px; height: 6px; display: inline-block; margin-left: 5px; border-radius: 50%; background: #d5a457; vertical-align: 1px; }
 .keyboard-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; padding: 24px; background: rgb(17 27 41 / 35%); }
 .floating-keyboard { width: min(440px, 100%); padding: 19px; border: 1px solid #e2e6ec; border-radius: 16px; background: #fff; box-shadow: 0 24px 70px rgb(20 35 55 / 22%); }
 .keyboard-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 15px; font-weight: 750; }
@@ -216,39 +217,17 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .keyboard-done { width: 100%; margin-top: 11px; }
 
 @media (min-width: 1600px) {
-  .page-content { padding: 34px 48px 24px; }
-  .panel { padding: 30px 32px; }
-  .monitor-layout { grid-template-columns: minmax(600px, .86fr) minmax(720px, 1.14fr); gap: 24px; }
-  .column-stack { gap: 22px; }
-  .right-column { min-height: 820px; }
   .mode-button { min-height: 122px; }
   .recipe-grid.compact { gap: 13px; }
   .recipe-button { min-height: 84px; }
   .run-actions .touch-button { min-height: 91px; }
-  .summary-panel { min-height: 375px; }
+  .summary-panel { min-height: 0; }
   .metric-card { min-height: 144px; padding: 19px; }
   .metric-card strong { font-size: 36px; }
   .data-placeholder { margin-top: 18px; padding: 15px; }
-  .parameter-layout, .settings-layout { min-height: 810px; }
-  .parameter-panel, .keypad-panel, .favorites-settings, .server-settings { min-height: 810px; }
   .parameter-row { min-height: 87px; }
   .keypad-grid { grid-template-rows: repeat(4, minmax(66px, 1fr)); }
   .favorite-slot { min-height: 130px; }
   .all-recipes .touch-button { min-height: 84px; }
   td { height: 52px; }
-}
-@media (max-width: 1250px) {
-  .topbar { height: 78px; padding: 0 22px; }
-  .brand { width: 140px; min-width: 140px; flex-basis: 140px; }
-  .brand img { max-width: 130px; height: 36px; }
-  .nav-item { min-width: 0; flex: 1; padding: 0 8px; font-size: 15px; }
-  .connection-pill { min-width: 160px; font-size: 12px; }
-  .connection-pill small { display: none; }
-  .page-content { padding: 20px; }
-  .monitor-layout { grid-template-columns: minmax(410px, .9fr) minmax(500px, 1.1fr); gap: 14px; }
-  .parameter-layout, .settings-layout { grid-template-columns: minmax(540px, 1fr) 330px; gap: 14px; }
-  .panel { padding: 20px; }
-  .parameter-head, .parameter-row { grid-template-columns: minmax(150px, 1fr) 56px minmax(180px, 1.2fr) 65px; gap: 7px; }
-  .toggle-group button { min-width: 70px; padding: 7px; }
-  .app-footer { padding: 0 20px; }
 }

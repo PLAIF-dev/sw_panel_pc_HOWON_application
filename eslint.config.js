@@ -17,6 +17,7 @@ export default [
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs.flat.recommended.rules,
+      'no-unused-vars': ['error', { args: 'none' }],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },

@@ -39,7 +39,20 @@ export function PanelGrid({ panel, blocks }: PanelGridProps) {
 
 function validateLayout(layout: (typeof panelLayouts)[PanelId], blocks: PanelGridProps['blocks']) {
   const issues: string[] = []
-  const knownAreas = new Set(layout.areas.flatMap((row) => row.trim().split(/\s+/)))
+  const grid = layout.areas.map((row) => row.trim().split(/\s+/))
+  const knownAreas = new Set(grid.flat().filter((area) => !/^\.+$/.test(area)))
+  if (!grid.length || grid.some((row) => row.length !== grid[0].length || row.includes(''))) {
+    issues.push('Grid 영역의 모든 행에 같은 수의 칸이 필요합니다.')
+  }
+
+  for (const area of knownAreas) {
+    const cells = grid.flatMap((row, y) => row.flatMap((cell, x) => cell === area ? [{ x, y }] : []))
+    const columns = cells.map(({ x }) => x)
+    const rows = cells.map(({ y }) => y)
+    const width = Math.max(...columns) - Math.min(...columns) + 1
+    const height = Math.max(...rows) - Math.min(...rows) + 1
+    if (cells.length !== width * height) issues.push(`영역 '${area}'는 하나의 직사각형이어야 합니다.`)
+  }
   const placedIds = new Set<string>()
   const placedAreas = new Set<string>()
 
@@ -47,7 +60,7 @@ function validateLayout(layout: (typeof panelLayouts)[PanelId], blocks: PanelGri
     if (placedIds.has(placement.id)) issues.push(`블록 '${placement.id}'가 중복 등록되었습니다.`)
     if (placedAreas.has(placement.area)) issues.push(`영역 '${placement.area}'에 블록이 중복 배치되었습니다.`)
     if (!knownAreas.has(placement.area)) issues.push(`영역 '${placement.area}'가 Grid 정의에 없습니다.`)
-    if (!(placement.id in blocks)) issues.push(`블록 '${placement.id}'가 등록되지 않았습니다.`)
+    if (!Object.hasOwn(blocks, placement.id) || blocks[placement.id] == null) issues.push(`블록 '${placement.id}'가 등록되지 않았습니다.`)
     placedIds.add(placement.id)
     placedAreas.add(placement.area)
   }

@@ -94,7 +94,7 @@ export default function App({ transport, storagePrefix = '' }: {
     localStorage.setItem(portKey, next.port)
     setPort(next.port)
     if (address?.baseUrl !== next.baseUrl) setPreferences(readPreferences(next.baseUrl, storagePrefix))
-    useServerConnectionStore.setState({ ...initialConnection, state: 'connecting', message: '저장한 주소에 연결 중' })
+    useServerConnectionStore.setState({ ...initialConnection, state: 'connecting', message: '저장한 주소로 연결 시도 중' })
     setAddress(next)
   }
 

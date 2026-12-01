@@ -136,7 +136,7 @@ export function createPanelSession(
   hub.onreconnecting(() => {
     if (abort.signal.aborted) return
     hubLost()
-    report({ hubState: 'reconnecting', hubMessage: '실시간 연결 복구 중' })
+    report({ hubState: 'reconnecting', hubMessage: 'Run Hub 미연결 (재연결 시도 중)' })
   })
   hub.onreconnected(() => {
     if (!apiConnected || abort.signal.aborted) return
@@ -152,7 +152,7 @@ export function createPanelSession(
 
   async function startRunHub() {
     if (!apiConnected || abort.signal.aborted || hub.state !== 'Disconnected') return
-    report({ hubState: 'connecting', hubMessage: 'Run Hub 연결 중' })
+    report({ hubState: 'connecting', hubMessage: 'Run Hub 미연결 (연결 시도 중)' })
     try {
       await hub.start()
       if (!apiConnected || abort.signal.aborted) return
@@ -322,7 +322,7 @@ export function createPanelSession(
   async function connectApi() {
     if (!apiConnected) report({
       state: attempted ? 'reconnecting' : 'connecting',
-      message: attempted ? '저장된 주소로 재연결 중' : 'API 서버 확인 중',
+      message: attempted ? '저장된 주소로 재연결 시도 중' : 'API 서버 확인 중',
     })
     try {
       const version = await api.version()

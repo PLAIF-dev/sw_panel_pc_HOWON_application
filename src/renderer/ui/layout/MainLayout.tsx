@@ -19,8 +19,8 @@ type MainLayoutProps = {
 
 const connectionLabels: Record<ServerConnectionState, string> = {
   disconnected: 'API 연결 끊김',
-  connecting: 'API 연결 중',
-  reconnecting: 'API 재연결 중',
+  connecting: 'API 미연결 (연결 시도 중)',
+  reconnecting: 'API 미연결 (재연결 시도 중)',
   connected: 'API 연결됨',
 }
 

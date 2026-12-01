@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { KeyboardDialog } from './components/VirtualKeyboard'
-import { connectionError } from './connection/panelApi'
+import { connectionError, formatServerVersion } from './connection/panelApi'
 import type { PanelTransportFactory } from './connection/panelTransport'
 import { isActiveRun } from './connection/recipeCommands'
 import { parseServerAddress, readServerAddress } from './connection/serverAddress'
@@ -99,7 +99,7 @@ export default function App({ transport, storagePrefix = '' }: {
     setProbe({ kind: 'busy', message: `${label} 확인 중` })
     try {
       const version = await transport.createApi(target.baseUrl, controller.signal).version()
-      if (!controller.signal.aborted) setProbe({ kind: 'success', message: `${label} 연결 성공 · ${version}` })
+      if (!controller.signal.aborted) setProbe({ kind: 'success', message: `${label} 연결 성공 · ${formatServerVersion(version)}` })
     } catch (error) {
       if (!controller.signal.aborted) setProbe({ kind: 'error', message: `${label} · ${connectionError(error)}` })
     }

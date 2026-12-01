@@ -1,4 +1,4 @@
-import { connectionError, HttpResponseError, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
+import { connectionError, formatServerVersion, HttpResponseError, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
 import { canCommand } from './recipeCommands'
@@ -330,7 +330,7 @@ export function createPanelSession(
       const wasOnline = apiConnected
       apiConnected = true
       attempted = true
-      report({ state: 'connected', message: `API 서버 연결됨 · ${version}` })
+      report({ state: 'connected', message: `API 서버 연결됨 · ${formatServerVersion(version)}` })
       if (wasOnline) return
       access.start()
       robotState.start()

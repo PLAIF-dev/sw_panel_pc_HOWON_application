@@ -37,6 +37,10 @@ export interface PanelApi {
   leaveClientAccess(clientId: string): Promise<void>
 }
 
+export function formatServerVersion(version: string): string {
+  return version.split('+', 1)[0]
+}
+
 export function connectionError(error: unknown) {
   if (error instanceof HttpResponseError) return error.message
   if (error instanceof DOMException && error.name === 'TimeoutError') return '응답 시간 초과'

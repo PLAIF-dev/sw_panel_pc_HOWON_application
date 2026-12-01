@@ -57,6 +57,7 @@ export function createPanelSession(
   let hubGeneration = 0
   let snapshot = initialConnection
   let command: RecipeCommand | null = null
+  let speedRevision = 0
   const hasFieldMapping = !!mapping.operation || Object.keys(mapping.recipes).length > 0
   let fieldTimer: ReturnType<typeof setTimeout> | undefined
   let fieldRun: string | null | undefined
@@ -69,8 +70,11 @@ export function createPanelSession(
   const robotState = createRobotStateMonitor(hubs.robotState, () => api.proxyStatus(), (proxy) => {
     if (!apiConnected) return
     report({ proxy })
-    if (proxy !== 'connected') {
+    if (proxy === 'connected' && !command) void refreshSpeed()
+    else if (proxy !== 'connected') {
+      speedRevision++
       report({
+        appliedSpeed: null,
         fieldSignals: {
           ...snapshot.fieldSignals,
           robotAlarm: fieldRun === null ? 'runOnly' : 'unknown',
@@ -83,6 +87,13 @@ export function createPanelSession(
     if (abort.signal.aborted) return
     snapshot = { ...snapshot, ...update }
     publish(update)
+  }
+
+  async function refreshSpeed() {
+    const request = ++speedRevision
+    const value = await api.globalSpeed().catch(() => null)
+    if (request === speedRevision && snapshot.proxy === 'connected') report({ appliedSpeed: value })
+    return value
   }
 
   function setFieldRun(run: typeof fieldRun) {
@@ -454,6 +465,7 @@ export function createPanelSession(
       attempted = true
       apiConnected = false
       clearTimeout(fieldTimer)
+      speedRevision++
       connectionGeneration++
       catalogSync = undefined
       eventsOnline = false
@@ -485,21 +497,29 @@ export function createPanelSession(
       if (command || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) return
       command = action
       report({ command, commandError: null })
+      const stillAllowed = () => !abort.signal.aborted && selected === recipeId &&
+        canCommand(snapshot, recipeId, action)
       try {
         const confirmedSpeed = snapshot.restoreSpeed?.recipeId === recipeId ? snapshot.restoreSpeed.value : undefined
-        let beforePause: number | undefined
-        if (action === 'pause') beforePause = await api.globalSpeed().catch(() => undefined)
-        const speed = action === 'resume' ? requestedSpeed ?? confirmedSpeed : action === 'stop' ? confirmedSpeed ?? 0 : undefined
-        if (action === 'resume' && (speed === undefined || !Number.isFinite(speed) || speed <= 0 || speed > 1)) {
-          throw new Error('재개 속도는 0 초과 1 이하로 입력하세요')
+        const speed = action === 'run' ? requestedSpeed ?? snapshot.appliedSpeed
+          : action === 'resume' ? requestedSpeed ?? confirmedSpeed : undefined
+        if ((action === 'run' || action === 'resume') &&
+          (typeof speed !== 'number' || !Number.isFinite(speed) || speed < 0.01 || speed > 1)) {
+          throw new Error(messages.invalidRunSpeed)
         }
-        if (abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) {
-          throw new Error('연결 또는 실행 상태가 변경되었습니다')
+        const beforePause = action === 'pause' ? await api.globalSpeed().catch(() => undefined) : undefined
+        if (!stillAllowed()) throw new Error(messages.commandContextChanged)
+        if (action === 'run' && typeof speed === 'number') {
+          await api.setGlobalSpeed(speed, access.clientId)
+          // Refresh authoritative run and mode state after the separate speed write.
+          await Promise.all([readMode(), syncRuns()])
+          if (!stillAllowed()) throw new Error(messages.commandContextChanged)
         }
-        await api.command(action, recipeId, access.clientId, speed)
-        if (action === 'pause' && beforePause !== undefined && beforePause > 0) {
-          report({ restoreSpeed: { recipeId, value: beforePause } })
-        } else if (action !== 'pause') {
+        await api.command(action, recipeId, access.clientId,
+          action === 'resume' ? speed ?? undefined : action === 'stop' ? confirmedSpeed ?? 0 : undefined)
+        if (action === 'pause') {
+          report({ restoreSpeed: beforePause !== undefined && beforePause > 0 ? { recipeId, value: beforePause } : null })
+        } else {
           report({ restoreSpeed: null })
         }
       } catch (error) {
@@ -508,7 +528,7 @@ export function createPanelSession(
         if (error instanceof HttpResponseError && error.status === 409) void readMode()
         if (error instanceof HttpResponseError && error.status === 404) void refreshRecipes()
       } finally {
-        await syncRuns()
+        await Promise.all([syncRuns(), snapshot.proxy === 'connected' ? refreshSpeed() : undefined])
         command = null
         report({ command: null })
       }

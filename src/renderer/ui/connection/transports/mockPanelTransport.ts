@@ -134,6 +134,11 @@ export function createMockPanelTransport(): PanelTransportFactory {
           signal.throwIfAborted()
           return server.globalSpeed
         },
+        async setGlobalSpeed(speed) {
+          signal.throwIfAborted()
+          if (server.run) throw new HttpResponseError(409)
+          server.globalSpeed = speed
+        },
         async recipePhases() {
           signal.throwIfAborted()
           return new Map([[phaseId, messages.mockPhase]])

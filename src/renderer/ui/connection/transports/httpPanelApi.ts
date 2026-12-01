@@ -65,6 +65,14 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       }
       return data.globalSpeed
     },
+    async setGlobalSpeed(globalSpeed, clientId) {
+      const result = await (await request('/mara/global-speed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId },
+        body: JSON.stringify({ globalSpeed }),
+      })).json() as { success?: boolean; message?: string }
+      if (result?.success !== true) throw new Error(result?.message || messages.speedWriteFailed)
+    },
     async recipePhases(id) {
       const data = await get<{ recipeId?: string; phases?: { id: string; name: string }[] }>(`/recipes/${encodeURIComponent(id)}`)
       if (data?.recipeId !== id || !Array.isArray(data.phases)) return new Map()

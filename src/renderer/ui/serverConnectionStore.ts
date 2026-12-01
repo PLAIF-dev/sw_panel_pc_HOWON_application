@@ -44,6 +44,7 @@ export type ServerConnectionSnapshot = {
   commandError: string | null
   fieldSignals: FieldSignals
   phases: ReadonlyMap<string, string>
+  appliedSpeed: number | null
   restoreSpeed: { recipeId: string; value: number } | null
 }
 
@@ -65,6 +66,7 @@ export const initialConnection: ServerConnectionSnapshot = {
   commandError: null,
   fieldSignals: unknownFieldSignals,
   phases: new Map(),
+  appliedSpeed: null,
   restoreSpeed: null,
 }
 

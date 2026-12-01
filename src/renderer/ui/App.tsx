@@ -1,5 +1,5 @@
+import { messages } from '../../shared/ko-KR'
 import { useEffect, useRef, useState } from 'react'
-import { KeyboardDialog } from './components/VirtualKeyboard'
 import { connectionError, formatServerVersion } from './connection/panelApi'
 import type { PanelTransportFactory } from './connection/panelTransport'
 import { isActiveRun } from './connection/recipeCommands'
@@ -13,7 +13,6 @@ import { ParameterPanel } from './panels/ParameterPanel'
 import { SettingsPanel } from './panels/SettingsPanel'
 import { StatisticsPanel } from './panels/StatisticsPanel'
 
-type InputTarget = 'ip' | 'port'
 type RecipePreferences = { favorites: string[]; selected: string | null }
 
 function preferencesKey(baseUrl: string | undefined, storagePrefix: string) {
@@ -46,7 +45,6 @@ export default function App({ transport, storagePrefix = '' }: {
   const [ip, setIp] = useState(() => localStorage.getItem(ipKey) ?? '127.0.0.1')
   const [port, setPort] = useState(() => localStorage.getItem(portKey) ?? '3001')
   const [preferences, setPreferences] = useState(() => readPreferences(address?.baseUrl, storagePrefix))
-  const [keyboard, setKeyboard] = useState<InputTarget | null>(null)
   const [probe, setProbe] = useState<{ kind: 'busy' | 'success' | 'error'; message: string } | null>(null)
   const probeAbort = useRef<AbortController | null>(null)
   const connection = useServerConnectionStore()
@@ -87,14 +85,15 @@ export default function App({ transport, storagePrefix = '' }: {
   function saveServer() {
     const next = parseServerAddress(ip, port)
     if (!next) {
-      setProbe({ kind: 'error', message: '유효한 IPv4 주소와 포트(1–65535)를 입력하세요' })
+      setProbe({ kind: 'error', message: messages.invalidServerAddress })
       return
     }
+    clearProbe()
     localStorage.setItem(ipKey, next.ip)
     localStorage.setItem(portKey, next.port)
     setPort(next.port)
     if (address?.baseUrl !== next.baseUrl) setPreferences(readPreferences(next.baseUrl, storagePrefix))
-    useServerConnectionStore.setState({ ...initialConnection, state: 'connecting', message: '저장한 주소로 연결 시도 중' })
+    useServerConnectionStore.setState({ ...initialConnection, state: 'connecting', message: messages.savedAddressConnecting })
     setAddress(next)
   }
 
@@ -102,16 +101,16 @@ export default function App({ transport, storagePrefix = '' }: {
     clearProbe()
     const target = parseServerAddress(ip, port)
     if (!target) {
-      setProbe({ kind: 'error', message: '유효한 IPv4 주소와 포트(1–65535)를 입력하세요' })
+      setProbe({ kind: 'error', message: messages.invalidServerAddress })
       return
     }
     const controller = new AbortController()
     probeAbort.current = controller
     const label = `${target.ip}:${target.port}`
-    setProbe({ kind: 'busy', message: `${label} 확인 중` })
+    setProbe({ kind: 'busy', message: messages.checkingAddress(label) })
     try {
       const version = await transport.createApi(target.baseUrl, controller.signal).version()
-      if (!controller.signal.aborted) setProbe({ kind: 'success', message: `${label} 연결 성공 · ${formatServerVersion(version)}` })
+      if (!controller.signal.aborted) setProbe({ kind: 'success', message: messages.addressConnected(label, formatServerVersion(version)) })
     } catch (error) {
       if (!controller.signal.aborted) setProbe({ kind: 'error', message: `${label} · ${connectionError(error)}` })
     }
@@ -152,7 +151,8 @@ export default function App({ transport, storagePrefix = '' }: {
           ip={ip}
           port={port}
           probe={probe}
-          keyboard={keyboard}
+          onIpChange={(value) => { setIp(value); clearProbe() }}
+          onPortChange={(value) => { setPort(value); clearProbe() }}
           onRefreshRecipes={() => { void session.refreshRecipes() }}
           onApplyFavoriteOrder={applyFavoriteOrder}
           onToggleFavorite={(id) => {
@@ -160,24 +160,10 @@ export default function App({ transport, storagePrefix = '' }: {
             const next = ids.includes(id) ? ids.filter((favorite) => favorite !== id) : [...ids, id]
             if (next.length <= 4) updatePreferences({ ...preferences, favorites: next })
           }}
-          onOpenKeyboard={setKeyboard}
           onSaveServer={saveServer}
           onTestConnection={() => { void testConnection() }}
         />}
       </div>
-      {keyboard && <KeyboardDialog
-        key={keyboard}
-        title={keyboard === 'ip' ? '서버 IP 주소' : '서버 포트'}
-        input={{ kind: keyboard }}
-        initialValue={keyboard === 'ip' ? ip : port}
-        onCancel={() => setKeyboard(null)}
-        onCommit={(value) => {
-          if (keyboard === 'ip') setIp(value)
-          else setPort(value)
-          clearProbe()
-          setKeyboard(null)
-        }}
-      />}
     </MainLayout>
   )
 }

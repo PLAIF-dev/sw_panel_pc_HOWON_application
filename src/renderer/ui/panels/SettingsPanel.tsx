@@ -1,8 +1,7 @@
-import { robotProxyStatusLabels } from '../robotProxyStatus'
+import { messages } from '../../../shared/ko-KR'
 import type { Recipe } from '../connection/panelApi'
 import type { ServerConnectionSnapshot } from '../serverConnectionStore'
-import { PanelInput } from '../components/PanelInput'
-import { PanelCard, PanelSection } from '../components/PanelSection'
+import { PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 import { PanelGrid } from '../layout/PanelGrid'
 import { FavoriteSettingsSection } from './FavoriteSettingsSection'
@@ -13,17 +12,17 @@ type SettingsPanelProps = {
   ip: string
   port: string
   probe: { kind: 'busy' | 'success' | 'error'; message: string } | null
-  keyboard: 'ip' | 'port' | null
+  onIpChange: (value: string) => void
+  onPortChange: (value: string) => void
   onRefreshRecipes: () => void
   onApplyFavoriteOrder: (ids: string[]) => void
   onToggleFavorite: (id: string) => void
-  onOpenKeyboard: (target: 'ip' | 'port') => void
   onSaveServer: () => void
   onTestConnection: () => void
 }
 
 export function SettingsPanel({
-  connection, favorites, ip, port, probe, keyboard, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite, onOpenKeyboard, onSaveServer, onTestConnection,
+  connection, favorites, ip, port, probe, onIpChange, onPortChange, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite, onSaveServer, onTestConnection,
 }: SettingsPanelProps) {
   return (
     <PanelGrid panel="settings" blocks={{
@@ -38,20 +37,18 @@ export function SettingsPanel({
         />
       ),
       'server-settings': (
-        <PanelSection as="aside" className="server-settings" title="서버 연결">
-          <PanelCard className={`server-status-card connection-${connection.state}`}>
-            <i className="status-dot" />
-            <div><b>API 서버</b><small>{connection.message}</small></div>
-          </PanelCard>
-          <label className="input-label" htmlFor="server-ip">서버 IP 주소</label>
-          <PanelInput id="server-ip" label="서버 IP 주소" value={ip} placeholder="예: 192.168.0.10" expanded={keyboard === 'ip'} onEdit={() => onOpenKeyboard('ip')} />
-          <label className="input-label" htmlFor="server-port">포트</label>
-          <PanelInput id="server-port" label="서버 포트" value={port} placeholder="예: 3001" expanded={keyboard === 'port'} onEdit={() => onOpenKeyboard('port')} />
-          <TouchButton className="save-connect" variant="primary" onClick={onSaveServer}>저장하고 연결</TouchButton>
-          <TouchButton className="save-connect" busy={probe?.kind === 'busy'} onClick={onTestConnection}>API 연결 테스트</TouchButton>
+        <PanelSection as="aside" className="server-settings" title={messages.serverConnection}>
+          <label className="input-label" htmlFor="server-ip">{messages.serverIp}</label>
+          <input id="server-ip" className="server-input" type="text" inputMode="text"
+            autoComplete="off" spellCheck={false} value={ip} placeholder={messages.ipPlaceholder}
+            onChange={(event) => onIpChange(event.currentTarget.value)} />
+          <label className="input-label" htmlFor="server-port">{messages.port}</label>
+          <input id="server-port" className="server-input" type="text" inputMode="numeric"
+            autoComplete="off" value={port} placeholder={messages.portPlaceholder}
+            onChange={(event) => onPortChange(event.currentTarget.value)} />
+          <TouchButton className="save-connect" variant="primary" onClick={onSaveServer}>{messages.saveAndConnect}</TouchButton>
+          <TouchButton className="save-connect" busy={probe?.kind === 'busy'} onClick={onTestConnection}>{messages.testConnection}</TouchButton>
           {probe && <p className={`probe-message ${probe.kind}`} role={probe.kind === 'error' ? 'alert' : 'status'}>{probe.message}</p>}
-          <div className="api-notice"><span>Run Hub</span><b>{connection.hubMessage}</b></div>
-          <div className="api-notice"><span>로봇 프록시</span><b role="status">{robotProxyStatusLabels[connection.proxy]}</b></div>
         </PanelSection>
       ),
     }} />

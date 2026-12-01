@@ -31,7 +31,7 @@ export const gnbItems: { id: PanelId; label: string }[] = [
 
 export const panelLayouts: Record<PanelId, PanelLayoutDefinition> = {
   monitor: {
-    columns: 'minmax(600px, 0.86fr) minmax(720px, 1.14fr)',
+    columns: 'minmax(525px, 0.9fr) minmax(640px, 1.1fr)',
     rows: 'minmax(0, 1fr)',
     areas: ['controls production'],
     blocks: [

@@ -1,5 +1,5 @@
 import { messages } from '../../../shared/ko-KR'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { acceptsDraft, type KeyboardInput, validateInput } from './keyboardInput'
 import { TouchButton } from './TouchButton'
 
@@ -7,7 +7,6 @@ type KeyboardProps = {
   title: string
   input: KeyboardInput
   initialValue: string
-  submitLabel?: string
   validate?: (value: string) => string | null
   onCommit: (value: string) => void
   onCancel: () => void
@@ -15,7 +14,7 @@ type KeyboardProps = {
 
 const digits = '789456123'.split('')
 
-export function VirtualKeyboard({ title, input, initialValue, submitLabel = messages.inputDone, validate, onCommit, onCancel }: KeyboardProps) {
+export function VirtualKeyboard({ title, input, initialValue, validate, onCommit, onCancel }: KeyboardProps) {
   const [draft, setDraft] = useState(initialValue)
   const [error, setError] = useState<string | null>(null)
   const keys = [...digits, '±', '0', ...(input.kind === 'decimal' ? ['.'] : [])]
@@ -59,30 +58,8 @@ export function VirtualKeyboard({ title, input, initialValue, submitLabel = mess
       <div className="keypad-bottom">
         <TouchButton onClick={() => update('')}>{messages.clear}</TouchButton>
         <TouchButton onClick={onCancel}>{messages.cancel}</TouchButton>
-        <TouchButton type="submit" variant="primary">{submitLabel}</TouchButton>
+        <TouchButton type="submit" variant="primary">{messages.inputDone}</TouchButton>
       </div>
     </form>
-  )
-}
-
-export function KeyboardDialog(props: KeyboardProps) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    element.showModal()
-    return () => element.close()
-  }, [])
-
-  return (
-    <dialog
-      ref={dialog}
-      className="floating-keyboard"
-      aria-label={props.title}
-      onCancel={(event) => { event.preventDefault(); props.onCancel() }}
-      onClick={(event) => { if (event.target === event.currentTarget) props.onCancel() }}
-    >
-      <VirtualKeyboard {...props} />
-    </dialog>
   )
 }

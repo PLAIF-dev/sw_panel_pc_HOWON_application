@@ -1,31 +1,31 @@
+import { messages } from '../../../../../../shared/ko-KR'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import type { ControlMode } from '../../../../connection/panelApi'
 
-import { MonitorCardBody } from '../../MonitorCardBody'
-
 const modes = [
-  { id: 'external', label: '운전준비', description: '상위 PLC 자동 실행' },
-  { id: 'manual', label: '수동제어', description: '패널 앱 수동 실행' },
+  { id: 'external', label: messages.externalMode },
+  { id: 'manual', label: messages.manualMode },
 ] as const
 
-export function ControlModeCard({ mode }: { mode: ControlMode | null }) {
-  const currentMode = modes.find(({ id }) => id === mode)
-
+export function ControlModeCard({ mode, unavailableReason, error, onChange }: {
+  mode: ControlMode | null
+  unavailableReason: string | null
+  error: string | null
+  onChange: (mode: ControlMode) => void
+}) {
   return (
-    <PanelSection className="mode-panel" title="제어 모드" titleLevel={1}>
-      <MonitorCardBody overlay={{
-        title: '조회 전용',
-        reason: currentMode ? `현재 제어 모드 · ${currentMode.label}` : '제어 모드를 확인하는 중입니다.',
-      }}>
-        <div className="mode-switch">
-          {modes.map(({ id, label, description }) => (
-            <TouchButton key={id} disabled className="mode-button" selected={mode === id}>
-              {label}<small>{description}</small>
-            </TouchButton>
-          ))}
-        </div>
-      </MonitorCardBody>
+    <PanelSection className="mode-panel" title={messages.controlMode} titleLevel={1}
+      overlay={unavailableReason ?? undefined}>
+      <div className="mode-switch" role="group" aria-label={messages.controlMode}>
+        {modes.map(({ id, label }) => (
+          <TouchButton key={id} disabled={unavailableReason !== null || mode === id}
+            className="mode-button" selected={mode === id} onClick={() => onChange(id)}>
+            {label}
+          </TouchButton>
+        ))}
+      </div>
+      {!unavailableReason && error && <p className="helper-text command-message" role="alert">{error}</p>}
     </PanelSection>
   )
 }

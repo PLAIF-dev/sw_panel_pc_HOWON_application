@@ -1,5 +1,5 @@
-import { fieldMapping } from './connection/fieldSignals'
 import { messages } from '../../shared/ko-KR'
+import { fieldMapping } from './connection/fieldSignals'
 import { useEffect, useRef, useState } from 'react'
 import { connectionError, formatServerVersion } from './connection/panelApi'
 import type { PanelTransportFactory } from './connection/panelTransport'
@@ -133,7 +133,9 @@ export default function App({ transport, storagePrefix = '' }: {
         {tab === 'monitor' && <MonitorView
           connection={connection}
           favorites={favorites}
+          serverKey={address?.baseUrl}
           selectedRecipe={selected}
+          onModeChange={(mode) => { void session.changeControlMode(mode) }}
           onCommand={(action, id, speed) => { void session.executeCommand(action, id, speed) }}
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
         />}

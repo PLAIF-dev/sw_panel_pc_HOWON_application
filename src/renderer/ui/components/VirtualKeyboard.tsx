@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 import { useEffect, useRef, useState } from 'react'
 import { acceptsDraft, type KeyboardInput, validateInput } from './keyboardInput'
 import { TouchButton } from './TouchButton'
@@ -7,21 +8,17 @@ type KeyboardProps = {
   input: KeyboardInput
   initialValue: string
   submitLabel?: string
+  validate?: (value: string) => string | null
   onCommit: (value: string) => void
   onCancel: () => void
 }
 
 const digits = '789456123'.split('')
-const textKeys = '1234567890qwertyuiopasdfghjklzxcvbnm-_.'.split('')
 
-export function VirtualKeyboard({ title, input, initialValue, submitLabel = '입력 완료', onCommit, onCancel }: KeyboardProps) {
+export function VirtualKeyboard({ title, input, initialValue, submitLabel = messages.inputDone, validate, onCommit, onCancel }: KeyboardProps) {
   const [draft, setDraft] = useState(initialValue)
   const [error, setError] = useState<string | null>(null)
-  const [uppercase, setUppercase] = useState(false)
-  const numeric = input.kind !== 'text'
-  const canSign = input.kind === 'integer' || input.kind === 'int64' || input.kind === 'decimal'
-  const canDot = input.kind === 'ip' || input.kind === 'decimal'
-  const keys = numeric ? [...digits, ...(canSign ? ['±'] : []), '0', ...(canDot ? ['.'] : [])] : textKeys
+  const keys = [...digits, '±', '0', ...(input.kind === 'decimal' ? ['.'] : [])]
 
   function update(value: string) {
     if (acceptsDraft(input, value)) {
@@ -33,7 +30,7 @@ export function VirtualKeyboard({ title, input, initialValue, submitLabel = '입
   return (
     <form className="virtual-keyboard" onSubmit={(event) => {
       event.preventDefault()
-      const validationError = validateInput(input, draft)
+      const validationError = validateInput(input, draft) ?? validate?.(draft) ?? null
       setError(validationError)
       if (!validationError) onCommit(draft)
     }}>
@@ -47,24 +44,21 @@ export function VirtualKeyboard({ title, input, initialValue, submitLabel = '입
           onChange={(event) => update(event.currentTarget.value)}
         />
       </label>
-      <div className={numeric ? 'keypad-grid' : 'keypad-grid text-keys'}>
+      <div className="keypad-grid">
         {keys.map((key) => {
-          const displayed = uppercase ? key.toUpperCase() : key
           return (
             <button className="key-button" type="button" key={key} onClick={() => {
               if (key === '±') update(draft.startsWith('-') ? draft.slice(1) : `-${draft}`)
-              else update(draft + displayed)
-            }}>{displayed}</button>
+              else update(draft + key)
+            }}>{key}</button>
           )
         })}
-        {!numeric && <button className="key-button" type="button" aria-pressed={uppercase} onClick={() => setUppercase(!uppercase)}>⇧</button>}
-        {!numeric && <button className="key-button space-key" type="button" onClick={() => update(draft + ' ')}>스페이스</button>}
-        <button className="key-button" type="button" aria-label="한 글자 지우기" onClick={() => update(draft.slice(0, -1))}>⌫</button>
+        <button className="key-button" type="button" aria-label={messages.deleteCharacter} onClick={() => update(draft.slice(0, -1))}>⌫</button>
       </div>
       {error && <p className="keypad-error" role="alert">{error}</p>}
       <div className="keypad-bottom">
-        <TouchButton onClick={() => update('')}>지우기</TouchButton>
-        <TouchButton onClick={onCancel}>취소</TouchButton>
+        <TouchButton onClick={() => update('')}>{messages.clear}</TouchButton>
+        <TouchButton onClick={onCancel}>{messages.cancel}</TouchButton>
         <TouchButton type="submit" variant="primary">{submitLabel}</TouchButton>
       </div>
     </form>

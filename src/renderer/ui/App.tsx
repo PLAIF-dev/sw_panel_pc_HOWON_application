@@ -1,3 +1,4 @@
+import { fieldMapping } from './connection/fieldSignals'
 import { messages } from '../../shared/ko-KR'
 import { useEffect, useRef, useState } from 'react'
 import { connectionError, formatServerVersion } from './connection/panelApi'
@@ -138,6 +139,7 @@ export default function App({ transport, storagePrefix = '' }: {
         {tab === 'parameters' && <ParameterPanel
           key={JSON.stringify([address?.baseUrl, connected, selected?.recipeId, selectedRunning])}
           connected={connected}
+          mapping={transport.fieldMapping ?? fieldMapping}
           canWrite={connection.access === 'active'}
           selectedRecipe={selected}
           readParameters={session.readParameters}

@@ -1,9 +1,11 @@
+import { messages } from '../../../shared/ko-KR'
+import type { ParameterMetadata } from '../connection/fieldSignals'
 import type { KeyboardInput } from '../components/keyboardInput'
 import type { ParameterValue, RuntimeParameter } from '../connection/panelApi'
 
 export const parameterLabels: Record<string, string> = {
-  int: '정수', float: '실수', bool: '불린', modbus: 'Modbus', tray: '트레이',
-  system: '시스템', masterModbusStatus: 'Modbus 상태', text: '텍스트',
+  int: messages.typeInteger, float: messages.typeDecimal, bool: messages.typeBoolean, modbus: messages.modbus, tray: messages.typeTray,
+  system: messages.typeSystem, masterModbusStatus: messages.typeModbusStatus, text: messages.typeText,
 }
 
 export function parameterInput(parameter: RuntimeParameter): KeyboardInput | undefined {
@@ -18,7 +20,7 @@ export function parameterInput(parameter: RuntimeParameter): KeyboardInput | und
 
 export function parameterDisplay(value: unknown): string {
   if (value == null) return '—'
-  if (typeof value === 'boolean') return value ? '켜기' : '끄기'
+  if (typeof value === 'boolean') return value ? messages.on : messages.off
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
@@ -35,4 +37,21 @@ export function numericDraft(kind: string, input: string): ParameterValue {
     return Number.isSafeInteger(value) ? value : String(integer)
   }
   return Number(input)
+}
+
+export function parameterRange(metadata: ParameterMetadata | undefined): string {
+  if (metadata?.min !== undefined && metadata.max !== undefined) return `${metadata.min} ~ ${metadata.max}`
+  if (metadata?.min !== undefined) return messages.rangeFrom(metadata.min)
+  if (metadata?.max !== undefined) return messages.rangeTo(metadata.max)
+  return '—'
+}
+
+export function validateParameter(value: ParameterValue, metadata: ParameterMetadata | undefined): string | null {
+  if (!metadata || typeof value === 'boolean') return null
+  const numeric = typeof value === 'string' && /^-?\d+$/.test(value) ? BigInt(value) : Number(value)
+  if ((metadata.min !== undefined && numeric < metadata.min) ||
+      (metadata.max !== undefined && numeric > metadata.max)) {
+    return messages.invalidParameterRange(parameterRange(metadata))
+  }
+  return null
 }

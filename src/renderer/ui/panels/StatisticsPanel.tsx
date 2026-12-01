@@ -31,7 +31,6 @@ export function StatisticsPanel({ connected, selectedRecipe }: { connected: bool
     <PanelGrid panel="statistics" blocks={{
       'statistics-table': (
         <PanelSection className="statistics-panel" title="일자별 통계" titleLevel={1}
-          detail={<span className="range-chip">최근 30일</span>}
           description="에러로 종료된 사이클은 생산량과 사이클 타임에서 제외됩니다."
         >
           <div className="stats-summary">

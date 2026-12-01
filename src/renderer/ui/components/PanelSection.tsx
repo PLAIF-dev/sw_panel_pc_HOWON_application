@@ -5,6 +5,7 @@ type PanelSectionProps = {
   className?: string
   title: string
   titleLevel?: 1 | 2
+  titleAccessory?: ReactNode
   detail?: ReactNode
   description?: string
   children: ReactNode
@@ -15,6 +16,7 @@ export function PanelSection({
   className = '',
   title,
   titleLevel = 2,
+  titleAccessory,
   detail,
   description,
   children,
@@ -24,7 +26,10 @@ export function PanelSection({
   return (
     <Container className={`panel ${className}`}>
       <div className="section-heading">
-        <div><Title>{title}</Title></div>
+        <div className={titleAccessory ? 'section-heading-title' : undefined}>
+          <Title>{title}</Title>
+          {titleAccessory}
+        </div>
         {detail}
       </div>
       {description && <p className="panel-description">{description}</p>}

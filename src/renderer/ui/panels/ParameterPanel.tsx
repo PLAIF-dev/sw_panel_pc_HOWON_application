@@ -128,7 +128,7 @@ export function ParameterPanel({ connected, canWrite, selectedRecipe, readParame
     <PanelGrid panel="parameters" blocks={{
       'parameter-editor': (
         <PanelSection className="parameter-panel" title="런타임 파라미터" titleLevel={1}
-          detail={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}
+          titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}
           description="실행 중인 레시피의 값을 조회합니다. 수정한 값은 적용을 누르면 서버에 반영됩니다.">
           {!connected && <p className="empty-note">설정에서 서버 연결을 확인해 주세요.</p>}
           {connected && !recipeId && <p className="empty-note">모니터에서 레시피를 선택해 주세요.</p>}

@@ -46,13 +46,13 @@ export function FavoriteSettingsSection({
       className="favorites-settings"
       title="즐겨찾기 레시피"
       titleLevel={1}
+      titleAccessory={<span className="counter-badge">{favorites.length} / 4</span>}
       detail={(
         <div className="favorite-order-actions">
-          <span className="counter-badge">{favorites.length} / 4</span>
           {draft ? (
             <>
-              <TouchButton onClick={() => setDraft(null)}>취소</TouchButton>
-              <TouchButton variant="primary" disabled={!online || !changed} onClick={applyOrder}>적용</TouchButton>
+              <TouchButton className="favorite-order-decision" onClick={() => setDraft(null)}>취소</TouchButton>
+              <TouchButton className="favorite-order-decision" variant="primary" disabled={!online || !changed} onClick={applyOrder}>적용</TouchButton>
             </>
           ) : favorites.length >= 2 && (
             <TouchButton disabled={!online} onClick={() => setDraft(savedIds)}>순서 변경</TouchButton>

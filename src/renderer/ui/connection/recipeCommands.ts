@@ -1,0 +1,33 @@
+import type { RecipeCommand } from './panelApi'
+import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../serverConnectionStore'
+
+export function isActiveRun(state: RecipeRunDisplay | undefined) {
+  return state !== undefined && state !== 'completed' && state !== 'stopped' && state !== 'failed'
+}
+
+export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
+  if (connection.state !== 'connected') return 'api-offline'
+  if (connection.mode === null) return 'mode-unknown'
+  if (connection.mode !== 'manual') return 'external-mode'
+  if (!recipeId) return 'recipe-unselected'
+  if (!connection.runs) return 'run-state-unknown'
+  if (!connection.recipes?.some((recipe) => recipe.recipeId === recipeId)) return 'recipe-unavailable'
+
+  const run = connection.runs.get(recipeId)
+  if (action === 'stop') {
+    if (!isActiveRun(run)) return 'no-active-run'
+    return run === 'stopRequested' || run === 'finishing' ? 'stop-in-progress' : null
+  }
+
+  if (connection.proxy !== 'connected') return 'proxy-offline'
+  if (connection.hubState !== 'connected') return 'hub-offline'
+  if (!connection.subscribedRecipes.has(recipeId)) return 'subscription-pending'
+  if (action === 'pause') return run === 'running' ? null : 'not-running'
+  if (action === 'resume' && run !== 'paused') return run === 'streamPaused' ? 'stream-paused' : 'not-paused'
+  if (action === 'run' && [...connection.runs.values()].some(isActiveRun)) return 'active-run'
+  return connection.access === 'active' ? null : 'access-inactive'
+}
+
+export function canCommand(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
+  return recipeCommandBlock(connection, recipeId, action) === null
+}

@@ -11,9 +11,9 @@ export function parseServerAddress(ip: string, port: string): ServerAddress | nu
   return { ip, port: normalizedPort, baseUrl: `http://${ip}:${normalizedPort}` }
 }
 
-export function readServerAddress() {
+export function readServerAddress(storagePrefix = '') {
   return parseServerAddress(
-    localStorage.getItem('server-ip') ?? '127.0.0.1',
-    localStorage.getItem('server-port') ?? '3001',
+    localStorage.getItem(`${storagePrefix}server-ip`) ?? '127.0.0.1',
+    localStorage.getItem(`${storagePrefix}server-port`) ?? '3001',
   )
 }

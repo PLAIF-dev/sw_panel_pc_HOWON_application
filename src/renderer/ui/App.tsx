@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KeyboardDialog } from './components/VirtualKeyboard'
-import { connectionError, createPanelApi } from './connection/panelApi'
+import { connectionError } from './connection/panelApi'
+import type { PanelTransportFactory } from './connection/panelTransport'
 import { parseServerAddress, readServerAddress } from './connection/serverAddress'
 import { usePanelSession } from './connection/usePanelSession'
 import { MainLayout } from './layout/MainLayout'
@@ -14,13 +15,13 @@ import { StatisticsPanel } from './panels/StatisticsPanel'
 type InputTarget = 'ip' | 'port'
 type RecipePreferences = { favorites: string[]; selected: string | null }
 
-function preferencesKey(baseUrl: string | undefined) {
-  return `recipe-preferences:${baseUrl ?? ''}`
+function preferencesKey(baseUrl: string | undefined, storagePrefix: string) {
+  return `${storagePrefix}recipe-preferences:${baseUrl ?? ''}`
 }
 
-function readPreferences(baseUrl: string | undefined): RecipePreferences {
+function readPreferences(baseUrl: string | undefined, storagePrefix: string): RecipePreferences {
   try {
-    const data = JSON.parse(localStorage.getItem(preferencesKey(baseUrl)) ?? 'null')
+    const data = JSON.parse(localStorage.getItem(preferencesKey(baseUrl, storagePrefix)) ?? 'null')
     if (data && Array.isArray(data.favorites)) {
       return {
         favorites: [...new Set<string>(data.favorites.filter((id: unknown) => typeof id === 'string'))].slice(0, 4),
@@ -33,12 +34,17 @@ function readPreferences(baseUrl: string | undefined): RecipePreferences {
   return { favorites: [], selected: null }
 }
 
-export default function App() {
+export default function App({ transport, storagePrefix = '' }: {
+  transport: PanelTransportFactory
+  storagePrefix?: string
+}) {
+  const ipKey = `${storagePrefix}server-ip`
+  const portKey = `${storagePrefix}server-port`
   const [tab, setTab] = useState<PanelId>(gnbItems[0].id)
-  const [address, setAddress] = useState(readServerAddress)
-  const [ip, setIp] = useState(() => localStorage.getItem('server-ip') ?? '127.0.0.1')
-  const [port, setPort] = useState(() => localStorage.getItem('server-port') ?? '3001')
-  const [preferences, setPreferences] = useState(() => readPreferences(address?.baseUrl))
+  const [address, setAddress] = useState(() => readServerAddress(storagePrefix))
+  const [ip, setIp] = useState(() => localStorage.getItem(ipKey) ?? '127.0.0.1')
+  const [port, setPort] = useState(() => localStorage.getItem(portKey) ?? '3001')
+  const [preferences, setPreferences] = useState(() => readPreferences(address?.baseUrl, storagePrefix))
   const [keyboard, setKeyboard] = useState<InputTarget | null>(null)
   const [probe, setProbe] = useState<{ kind: 'busy' | 'success' | 'error'; message: string } | null>(null)
   const probeAbort = useRef<AbortController | null>(null)
@@ -51,12 +57,12 @@ export default function App() {
   })
   const selected = recipes.find(({ recipeId }) => recipeId === preferences.selected) ?? favorites[0] ?? null
 
-  usePanelSession(address, selected?.recipeId ?? null)
+  const session = usePanelSession(transport, address, selected?.recipeId ?? null)
   useEffect(() => () => probeAbort.current?.abort(), [])
 
   function updatePreferences(next: RecipePreferences) {
     setPreferences(next)
-    localStorage.setItem(preferencesKey(address?.baseUrl), JSON.stringify(next))
+    localStorage.setItem(preferencesKey(address?.baseUrl, storagePrefix), JSON.stringify(next))
   }
 
   function clearProbe() {
@@ -70,10 +76,10 @@ export default function App() {
       setProbe({ kind: 'error', message: '유효한 IPv4 주소와 포트(1–65535)를 입력하세요' })
       return
     }
-    localStorage.setItem('server-ip', next.ip)
-    localStorage.setItem('server-port', next.port)
+    localStorage.setItem(ipKey, next.ip)
+    localStorage.setItem(portKey, next.port)
     setPort(next.port)
-    if (address?.baseUrl !== next.baseUrl) setPreferences(readPreferences(next.baseUrl))
+    if (address?.baseUrl !== next.baseUrl) setPreferences(readPreferences(next.baseUrl, storagePrefix))
     useServerConnectionStore.setState({ ...initialConnection, state: 'connecting', message: '저장한 주소에 연결 중' })
     setAddress(next)
   }
@@ -90,7 +96,7 @@ export default function App() {
     const label = `${target.ip}:${target.port}`
     setProbe({ kind: 'busy', message: `${label} 확인 중` })
     try {
-      const version = await createPanelApi(target.baseUrl, controller.signal).version()
+      const version = await transport.createApi(target.baseUrl, controller.signal).version()
       if (!controller.signal.aborted) setProbe({ kind: 'success', message: `${label} 연결 성공 · ${version}` })
     } catch (error) {
       if (!controller.signal.aborted) setProbe({ kind: 'error', message: `${label} · ${connectionError(error)}` })
@@ -103,7 +109,10 @@ export default function App() {
       activeNavItem={tab}
       connectionState={connection.state}
       serverAddress={address ? `${address.ip}:${address.port}` : ''}
-      onNavigate={setTab}
+      onNavigate={(next) => {
+        setTab(next)
+        if (next === 'settings' && tab !== 'settings') void session.refreshRecipes()
+      }}
     >
       <div className="page-content">
         {tab === 'monitor' && <MonitorPanel
@@ -121,6 +130,7 @@ export default function App() {
           port={port}
           probe={probe}
           keyboard={keyboard}
+          onRefreshRecipes={() => { void session.refreshRecipes() }}
           onToggleFavorite={(id) => {
             const ids = favorites.map(({ recipeId }) => recipeId)
             const next = ids.includes(id) ? ids.filter((favorite) => favorite !== id) : [...ids, id]

@@ -1,8 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { initialConnection, useServerConnectionStore } from '../serverConnectionStore'
 import { createPanelSession, type PanelSession } from './panelSession'
+import type { PanelTransportFactory } from './panelTransport'
 
-export function usePanelSession(address: { baseUrl: string } | null, recipeId: string | null) {
+export function usePanelSession(
+  transport: PanelTransportFactory,
+  address: { baseUrl: string } | null,
+  recipeId: string | null,
+) {
   const session = useRef<PanelSession | null>(null)
   const shutdown = useRef(Promise.resolve())
 
@@ -13,7 +18,12 @@ export function usePanelSession(address: { baseUrl: string } | null, recipeId: s
     )
     if (!baseUrl) return
 
-    const active = createPanelSession(baseUrl, useServerConnectionStore.setState)
+    const abort = new AbortController()
+    const active = createPanelSession({
+      api: transport.createApi(baseUrl, abort.signal),
+      hubs: transport.createHubs(baseUrl),
+      abort,
+    }, useServerConnectionStore.setState)
     session.current = active
     void shutdown.current.then(() => {
       if (session.current === active) active.start()
@@ -24,9 +34,22 @@ export function usePanelSession(address: { baseUrl: string } | null, recipeId: s
       const closed = active.close().catch(console.error)
       shutdown.current = Promise.all([shutdown.current, closed]).then(() => undefined)
     }
-  }, [address])
+  }, [address, transport])
 
   useEffect(() => {
     session.current?.selectRecipe(recipeId)
-  }, [address, recipeId])
+  }, [address, recipeId, transport])
+
+  return useMemo(() => {
+    function activeSession() {
+      if (!session.current) throw new Error('API 서버 연결을 확인해 주세요')
+      return session.current
+    }
+    return {
+      refreshRecipes: () => session.current?.refreshRecipes(),
+      executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
+      readParameters: async (...args: Parameters<PanelSession['readParameters']>) => activeSession().readParameters(...args),
+      saveParameters: async (...args: Parameters<PanelSession['saveParameters']>) => activeSession().saveParameters(...args),
+    }
+  }, [])
 }

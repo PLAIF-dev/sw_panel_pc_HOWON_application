@@ -1,3 +1,4 @@
+import { robotProxyStatusLabels } from '../robotProxyStatus'
 import type { Recipe } from '../connection/panelApi'
 import type { ServerConnectionSnapshot } from '../serverConnectionStore'
 import { PanelInput } from '../components/PanelInput'
@@ -12,16 +13,15 @@ type SettingsPanelProps = {
   port: string
   probe: { kind: 'busy' | 'success' | 'error'; message: string } | null
   keyboard: 'ip' | 'port' | null
+  onRefreshRecipes: () => void
   onToggleFavorite: (id: string) => void
   onOpenKeyboard: (target: 'ip' | 'port') => void
   onSaveServer: () => void
   onTestConnection: () => void
 }
 
-const proxyLabels = { connected: '연결됨', disconnected: '연결 끊김', unknown: '확인 대기' }
-
 export function SettingsPanel({
-  connection, favorites, ip, port, probe, keyboard, onToggleFavorite, onOpenKeyboard, onSaveServer, onTestConnection,
+  connection, favorites, ip, port, probe, keyboard, onRefreshRecipes, onToggleFavorite, onOpenKeyboard, onSaveServer, onTestConnection,
 }: SettingsPanelProps) {
   const recipes = connection.recipes ?? []
   const online = connection.state === 'connected'
@@ -47,7 +47,10 @@ export function SettingsPanel({
               ) : <PanelCard className="favorite-slot empty" key={`empty-${index}`}>비어 있음</PanelCard>
             })}
           </div>
-          <div className="section-subhead"><div><h2>등록된 레시피</h2><span>눌러서 즐겨찾기에 추가</span></div></div>
+          <div className="section-subhead">
+            <div><h2>등록된 레시피</h2><span>눌러서 즐겨찾기에 추가</span></div>
+            <TouchButton disabled={!online} onClick={onRefreshRecipes}>목록 새로고침</TouchButton>
+          </div>
           {!online && <p className="empty-note">서버 연결 후 레시피를 조회할 수 있습니다.</p>}
           {online && connection.recipesError && <p className="empty-note" role="alert">{connection.recipesError}</p>}
           {online && !connection.recipes && !connection.recipesError && <p className="empty-note" role="status">레시피 조회 중…</p>}
@@ -80,7 +83,7 @@ export function SettingsPanel({
           <TouchButton className="save-connect" busy={probe?.kind === 'busy'} onClick={onTestConnection}>API 연결 테스트</TouchButton>
           {probe && <p className={`probe-message ${probe.kind}`} role={probe.kind === 'error' ? 'alert' : 'status'}>{probe.message}</p>}
           <div className="api-notice"><span>Run Hub</span><b>{connection.hubMessage}</b></div>
-          <div className="api-notice"><span>로봇 프록시</span><b>{proxyLabels[connection.proxy]}</b></div>
+          <div className="api-notice"><span>로봇 프록시</span><b role="status">{robotProxyStatusLabels[connection.proxy]}</b></div>
         </PanelSection>
       ),
     }} />

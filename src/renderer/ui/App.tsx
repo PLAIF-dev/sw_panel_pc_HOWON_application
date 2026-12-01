@@ -150,6 +150,7 @@ export default function App({ transport, storagePrefix = '' }: {
           key={address?.baseUrl}
           connection={connection}
           favorites={favorites}
+          atFavoriteCapacity={preferences.favorites.length >= 4}
           ip={ip}
           port={port}
           probe={probe}
@@ -158,7 +159,7 @@ export default function App({ transport, storagePrefix = '' }: {
           onRefreshRecipes={() => { void session.refreshRecipes() }}
           onApplyFavoriteOrder={applyFavoriteOrder}
           onToggleFavorite={(id) => {
-            const ids = favorites.map(({ recipeId }) => recipeId)
+            const ids = preferences.favorites
             const next = ids.includes(id) ? ids.filter((favorite) => favorite !== id) : [...ids, id]
             if (next.length <= 4) updatePreferences({ ...preferences, favorites: next })
           }}

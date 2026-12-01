@@ -9,6 +9,7 @@ import { FavoriteSettingsSection } from './FavoriteSettingsSection'
 type SettingsPanelProps = {
   connection: ServerConnectionSnapshot
   favorites: Recipe[]
+  atFavoriteCapacity: boolean
   ip: string
   port: string
   probe: { kind: 'busy' | 'success' | 'error'; message: string } | null
@@ -22,7 +23,7 @@ type SettingsPanelProps = {
 }
 
 export function SettingsPanel({
-  connection, favorites, ip, port, probe, onIpChange, onPortChange, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite, onSaveServer, onTestConnection,
+  connection, favorites, atFavoriteCapacity, ip, port, probe, onIpChange, onPortChange, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite, onSaveServer, onTestConnection,
 }: SettingsPanelProps) {
   return (
     <PanelGrid panel="settings" blocks={{
@@ -31,6 +32,7 @@ export function SettingsPanel({
           key={JSON.stringify(favorites.map(({ recipeId }) => recipeId))}
           connection={connection}
           favorites={favorites}
+          atCapacity={atFavoriteCapacity}
           onRefreshRecipes={onRefreshRecipes}
           onApplyOrder={onApplyFavoriteOrder}
           onToggleFavorite={onToggleFavorite}

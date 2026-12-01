@@ -1,3 +1,4 @@
+import { messages } from '../../../../../../shared/ko-KR'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import { MonitorCardBody } from '../../MonitorCardBody'
@@ -14,19 +15,22 @@ export function FavoriteRecipesCard({ recipes, selectedId, connected, notice, on
   const unavailable = !connected || recipes.length === 0
 
   return (
-    <PanelSection className="favorites-panel" title="즐겨찾기 레시피"
-      detail={<span className="counter-badge">{recipes.length} / 4</span>}>
-      <MonitorCardBody overlay={unavailable ? { title: '즐겨찾기 선택 대기', reason: notice } : undefined}>
-        {recipes.length > 0 && (
-          <div className="recipe-grid compact">
-            {recipes.map(({ recipeId, name }) => (
-              <TouchButton key={recipeId} disabled={!connected} className="recipe-button" selected={selectedId === recipeId}
-                onClick={() => onSelect(recipeId)}>
-                {name}
-              </TouchButton>
-            ))}
-          </div>
-        )}
+    <PanelSection className="favorites-panel" title={messages.favorites}
+      detail={<span className="counter-badge">{messages.favoriteCount(recipes.length, 4)}</span>}>
+      <MonitorCardBody overlay={unavailable ? { title: notice, reason: '' } : undefined}>
+        <div className="recipe-grid compact">
+        {Array.from({ length: 4 }, (_, slot) => {
+          const recipe = recipes[slot]
+          return (
+            <TouchButton key={slot} disabled={!connected || !recipe} className="recipe-button"
+              selected={recipe !== undefined && selectedId === recipe.recipeId}
+              onClick={() => { if (recipe) onSelect(recipe.recipeId) }}>
+              <b className="favorite-number">{slot + 1}</b>
+              <span className="favorite-name">{recipe?.name ?? messages.emptySlot}</span>
+            </TouchButton>
+          )
+        })}
+        </div>
       </MonitorCardBody>
     </PanelSection>
   )

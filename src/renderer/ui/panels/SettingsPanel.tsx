@@ -5,6 +5,7 @@ import { PanelInput } from '../components/PanelInput'
 import { PanelCard, PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 import { PanelGrid } from '../layout/PanelGrid'
+import { FavoriteSettingsSection } from './FavoriteSettingsSection'
 
 type SettingsPanelProps = {
   connection: ServerConnectionSnapshot
@@ -14,6 +15,7 @@ type SettingsPanelProps = {
   probe: { kind: 'busy' | 'success' | 'error'; message: string } | null
   keyboard: 'ip' | 'port' | null
   onRefreshRecipes: () => void
+  onApplyFavoriteOrder: (ids: string[]) => void
   onToggleFavorite: (id: string) => void
   onOpenKeyboard: (target: 'ip' | 'port') => void
   onSaveServer: () => void
@@ -21,53 +23,19 @@ type SettingsPanelProps = {
 }
 
 export function SettingsPanel({
-  connection, favorites, ip, port, probe, keyboard, onRefreshRecipes, onToggleFavorite, onOpenKeyboard, onSaveServer, onTestConnection,
+  connection, favorites, ip, port, probe, keyboard, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite, onOpenKeyboard, onSaveServer, onTestConnection,
 }: SettingsPanelProps) {
-  const recipes = connection.recipes ?? []
-  const online = connection.state === 'connected'
-
   return (
     <PanelGrid panel="settings" blocks={{
       'favorite-settings': (
-        <PanelSection
-          className="favorites-settings"
-          title="즐겨찾기 레시피"
-          titleLevel={1}
-          detail={<span className="counter-badge">{favorites.length} / 4</span>}
-          description="모니터 화면에 표시할 레시피를 최대 4개까지 등록할 수 있습니다."
-        >
-          <div className="favorite-slots">
-            {Array.from({ length: 4 }, (_, index) => {
-              const recipe = favorites[index]
-              return recipe ? (
-                <PanelCard className="favorite-slot filled" key={recipe.recipeId}>
-                  <b>{recipe.name}</b>
-                  <button type="button" className="remove-button" onClick={() => onToggleFavorite(recipe.recipeId)} aria-label={`${recipe.name} 빼기`}>빼기</button>
-                </PanelCard>
-              ) : <PanelCard className="favorite-slot empty" key={`empty-${index}`}>비어 있음</PanelCard>
-            })}
-          </div>
-          <div className="section-subhead">
-            <div><h2>등록된 레시피</h2><span>눌러서 즐겨찾기에 추가</span></div>
-            <TouchButton disabled={!online} onClick={onRefreshRecipes}>목록 새로고침</TouchButton>
-          </div>
-          {!online && <p className="empty-note">서버 연결 후 레시피를 조회할 수 있습니다.</p>}
-          {online && connection.recipesError && <p className="empty-note" role="alert">{connection.recipesError}</p>}
-          {online && !connection.recipes && !connection.recipesError && <p className="empty-note" role="status">레시피 조회 중…</p>}
-          {connection.recipes?.length === 0 && <p className="empty-note">등록된 레시피가 없습니다.</p>}
-          <div className="recipe-grid all-recipes">
-            {recipes.map(({ recipeId, name }) => {
-              const favorite = favorites.some((recipe) => recipe.recipeId === recipeId)
-              return <TouchButton
-                key={recipeId}
-                className={`recipe-button ${favorite ? 'in-favorites' : ''}`}
-                selected={favorite}
-                disabled={!online || favorite || favorites.length >= 4}
-                onClick={() => onToggleFavorite(recipeId)}
-              >{name}<span>{favorite ? '등록됨' : '＋'}</span></TouchButton>
-            })}
-          </div>
-        </PanelSection>
+        <FavoriteSettingsSection
+          key={JSON.stringify(favorites.map(({ recipeId }) => recipeId))}
+          connection={connection}
+          favorites={favorites}
+          onRefreshRecipes={onRefreshRecipes}
+          onApplyOrder={onApplyFavoriteOrder}
+          onToggleFavorite={onToggleFavorite}
+        />
       ),
       'server-settings': (
         <PanelSection as="aside" className="server-settings" title="서버 연결">

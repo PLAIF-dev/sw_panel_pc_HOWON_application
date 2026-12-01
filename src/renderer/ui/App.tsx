@@ -67,6 +67,18 @@ export default function App({ transport, storagePrefix = '' }: {
     localStorage.setItem(preferencesKey(address?.baseUrl, storagePrefix), JSON.stringify(next))
   }
 
+  function applyFavoriteOrder(ids: string[]) {
+    const visibleIds = new Set(favorites.map(({ recipeId }) => recipeId))
+    if (ids.length !== visibleIds.size || new Set(ids).size !== ids.length || ids.some((id) => !visibleIds.has(id))) return
+
+    // Reorder the visible slots while retaining saved IDs that the server currently omits.
+    const order = ids[Symbol.iterator]()
+    updatePreferences({
+      favorites: preferences.favorites.map((id) => visibleIds.has(id) ? order.next().value ?? id : id),
+      selected: selected?.recipeId ?? preferences.selected,
+    })
+  }
+
   function clearProbe() {
     probeAbort.current?.abort()
     setProbe(null)
@@ -134,6 +146,7 @@ export default function App({ transport, storagePrefix = '' }: {
         />}
         {tab === 'statistics' && <StatisticsPanel connected={connected} selectedRecipe={selected?.name} />}
         {tab === 'settings' && <SettingsPanel
+          key={address?.baseUrl}
           connection={connection}
           favorites={favorites}
           ip={ip}
@@ -141,6 +154,7 @@ export default function App({ transport, storagePrefix = '' }: {
           probe={probe}
           keyboard={keyboard}
           onRefreshRecipes={() => { void session.refreshRecipes() }}
+          onApplyFavoriteOrder={applyFavoriteOrder}
           onToggleFavorite={(id) => {
             const ids = favorites.map(({ recipeId }) => recipeId)
             const next = ids.includes(id) ? ids.filter((favorite) => favorite !== id) : [...ids, id]

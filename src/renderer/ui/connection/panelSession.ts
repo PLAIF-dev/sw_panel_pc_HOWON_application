@@ -1,9 +1,9 @@
 import { messages } from '../../../shared/ko-KR'
 import { fieldMapping, parameterSignal, recipeMapping } from './fieldSignals'
-import { connectionError, formatServerVersion, HttpResponseError, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
+import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
-import { canCommand, isActiveRun } from './recipeCommands'
+import { canCommand, controlModeBlock, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
 import { inactiveRecipeSignals, initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnectionStore'
@@ -27,6 +27,7 @@ export type PanelSession = {
   start: () => void
   selectRecipe: (recipeId: string | null) => void
   refreshRecipes: () => Promise<void>
+  changeControlMode: (mode: ControlMode) => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
   readParameters: (recipeId: string, signal?: AbortSignal) => ReturnType<PanelApi['runtimeParameters']>
   saveParameters: (recipeId: string, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
@@ -475,7 +476,7 @@ export function createPanelSession(
       hubLost()
       modeError = runError = null
       report({
-        ...initialConnection, command,
+        ...initialConnection, command, modeChangePending: snapshot.modeChangePending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
       await Promise.allSettled([hub.stop(), access.stop(), robotState.stop()])
@@ -493,6 +494,35 @@ export function createPanelSession(
       void syncRuns()
     },
     refreshRecipes,
+    async changeControlMode(mode) {
+      if (abort.signal.aborted || controlModeBlock(snapshot) || mode === snapshot.mode) return
+      const connectionEpoch = connectionGeneration
+      const streamEpoch = eventsGeneration
+      const previousRevision = modeRevision
+      report({ modeChangePending: true, modeChangeError: null })
+      let failure: string | null = null
+      try {
+        const confirmed = await api.setControlMode(mode, access.clientId)
+        if (connectionEpoch !== connectionGeneration || abort.signal.aborted) return
+        if (eventsOnline && streamEpoch === eventsGeneration && previousRevision === modeRevision) {
+          modeRevision++
+          report({ mode: confirmed })
+          reportSyncError('mode', null)
+        } else {
+          await readMode()
+        }
+      } catch (error) {
+        failure = error instanceof HttpResponseError && error.status === 409
+          ? messages.manualControlsRequireIdle : messages.modeChangeFailed
+        checkHttpFailure(error)
+        await Promise.all([readMode(), syncRuns()])
+      } finally {
+        report({
+          modeChangePending: false,
+          modeChangeError: connectionEpoch === connectionGeneration ? failure : null,
+        })
+      }
+    },
     async executeCommand(action, recipeId, requestedSpeed) {
       if (command || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) return
       command = action

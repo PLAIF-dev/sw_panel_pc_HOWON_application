@@ -49,6 +49,14 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     async controlMode() {
       return parseControlMode(await get<{ mode?: unknown }>('/recipe-control-mode'))
     },
+    async setControlMode(mode, clientId) {
+      const response = await request('/recipe-control-mode', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId },
+        body: JSON.stringify({ mode }),
+      })
+      return parseControlMode(await response.json())
+    },
     async running() {
       const data = await get<RunningRecipe[]>('/recipes/running')
       if (!Array.isArray(data) || data.some((run) => !run?.recipeId || typeof run.state !== 'string')) {

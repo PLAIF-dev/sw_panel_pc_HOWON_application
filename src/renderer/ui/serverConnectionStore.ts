@@ -33,6 +33,8 @@ export type ServerConnectionSnapshot = {
   hubMessage: string
   proxy: RobotProxyStatus
   mode: ControlMode | null
+  modeChangePending: boolean
+  modeChangeError: string | null
   recipes: Recipe[] | null
   recipesError: string | null
   runs: ReadonlyMap<string, RecipeRunDisplay> | null
@@ -55,6 +57,8 @@ export const initialConnection: ServerConnectionSnapshot = {
   hubMessage: messages.awaitingConnection,
   proxy: 'unknown',
   mode: null,
+  modeChangePending: false,
+  modeChangeError: null,
   recipes: null,
   recipesError: null,
   runs: null,

@@ -30,6 +30,7 @@ export interface PanelApi {
   version(): Promise<string>
   recipes(): Promise<Recipe[]>
   controlMode(): Promise<ControlMode>
+  setControlMode(mode: ControlMode, clientId: string): Promise<ControlMode>
   running(): Promise<RunningRecipe[]>
   globalSpeed(): Promise<number>
   setGlobalSpeed(speed: number, clientId: string): Promise<void>

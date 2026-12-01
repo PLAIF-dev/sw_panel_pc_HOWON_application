@@ -1,3 +1,4 @@
+import { messages } from '../../../../shared/ko-KR'
 import type { RecipeCommand } from '../../connection/panelApi'
 import { isActiveRun, recipeCommandBlock } from '../../connection/recipeCommands'
 import { robotProxyStatusLabels } from '../../robotProxyStatus'
@@ -7,6 +8,7 @@ type CommandBlock = NonNullable<ReturnType<typeof recipeCommandBlock>>
 
 const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'proxy-offline'>, string> = {
   'api-offline': 'API 서버 연결 필요',
+  'mode-changing': messages.modeChangePending,
   'mode-unknown': '제어 모드 확인 중',
   'external-mode': '수동제어 모드 필요',
   'recipe-unselected': '레시피 선택 필요',

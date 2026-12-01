@@ -49,6 +49,7 @@ export function usePanelSession(
     }
     return {
       refreshRecipes: () => session.current?.refreshRecipes(),
+      changeControlMode: (...args: Parameters<PanelSession['changeControlMode']>) => session.current?.changeControlMode(...args),
       executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
       readParameters: async (...args: Parameters<PanelSession['readParameters']>) => activeSession().readParameters(...args),
       saveParameters: async (...args: Parameters<PanelSession['saveParameters']>) => activeSession().saveParameters(...args),

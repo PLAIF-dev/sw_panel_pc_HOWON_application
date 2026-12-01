@@ -7,6 +7,7 @@ export function isActiveRun(state: RecipeRunDisplay | undefined) {
 
 export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
   if (connection.state !== 'connected') return 'api-offline'
+  if (connection.modeChangePending && action !== 'stop') return 'mode-changing'
   if (connection.mode === null) return 'mode-unknown'
   if (connection.mode !== 'manual') return 'external-mode'
   if (!recipeId) return 'recipe-unselected'
@@ -30,4 +31,14 @@ export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeI
 
 export function canCommand(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
   return recipeCommandBlock(connection, recipeId, action) === null
+}
+
+export function controlModeBlock(connection: ServerConnectionSnapshot) {
+  if (connection.state !== 'connected') return 'api-offline'
+  if (connection.modeChangePending) return 'mode-changing'
+  if (connection.command) return 'command-in-progress'
+  if (connection.mode === null) return 'mode-unknown'
+  if (connection.runs === null) return 'run-state-unknown'
+  if ([...connection.runs.values()].some(isActiveRun)) return 'active-run'
+  return connection.access === 'active' ? null : 'access-inactive'
 }

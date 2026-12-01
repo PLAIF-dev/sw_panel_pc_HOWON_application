@@ -1,6 +1,6 @@
 import { messages } from '../../../../shared/ko-KR'
 import { mockFieldMapping } from '../fieldSignals'
-import { HttpResponseError, type Recipe, type RunningRecipe, type RuntimeParameter } from '../panelApi'
+import { HttpResponseError, type ControlMode, type Recipe, type RunningRecipe, type RuntimeParameter } from '../panelApi'
 import type { PanelHub, PanelTransportFactory, RecipeEventHandlers } from '../panelTransport'
 
 const clientId = 'mock-panel'
@@ -79,6 +79,7 @@ type RunListener = (recipeId: string, event: string) => void
 function createMockServer() {
   return {
     run: null as RunningRecipe | null,
+    mode: 'manual' as ControlMode,
     globalSpeed: 0.8,
     parameters: sampleParameters.map((parameter) => ({ ...parameter })),
     runListeners: new Set<RunListener>(),
@@ -124,7 +125,15 @@ export function createMockPanelTransport(): PanelTransportFactory {
         },
         async controlMode() {
           signal.throwIfAborted()
-          return 'manual'
+          return server.mode
+        },
+        async setControlMode(mode) {
+          signal.throwIfAborted()
+          if (mode === server.mode) return mode
+          if (server.run) throw new HttpResponseError(409)
+          server.mode = mode
+          server.recipeEventListeners.forEach((handler) => handler.onModeChanged(mode))
+          return mode
         },
         async running() {
           signal.throwIfAborted()

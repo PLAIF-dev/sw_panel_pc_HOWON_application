@@ -176,7 +176,7 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
                         {stepper && <TouchButton aria-label={messages.decreaseParameter(name)} disabled={!editable || decrement === null || !!validateParameter(decrement, meta)}
                           onClick={() => { if (decrement !== null) update(parameter, decrement); setEditing(null) }}>−</TouchButton>}
                         <PanelInput label={name} value={parameterDisplay(value)} disabled={!editable}
-                          className={`value-field${kind === 'float' ? ' decimal' : ''}${editing === id ? ' focus' : ''}`}
+                          className={`value-field${editing === id ? ' focus' : ''}`}
                           expanded={editing === id} onEdit={() => setEditing(id)} />
                         {stepper && <TouchButton aria-label={messages.increaseParameter(name)} disabled={!editable || increment === null || !!validateParameter(increment, meta)}
                           onClick={() => { if (increment !== null) update(parameter, increment); setEditing(null) }}>＋</TouchButton>}

@@ -1,3 +1,5 @@
+import { messages } from '../../shared/ko-KR'
+import type { SignalState } from './connection/fieldSignals'
 import { create } from 'zustand'
 import type { ControlMode, Recipe, RecipeCommand, RunState } from './connection/panelApi'
 import type { RobotProxyStatus } from './robotProxyStatus'
@@ -6,6 +8,23 @@ export type ServerConnectionState = 'disconnected' | 'connecting' | 'reconnectin
 export type RecipeRunDisplay = RunState | 'completed' | 'stopped' | 'failed'
 
 export type ClientAccessState = 'checking' | 'waiting' | 'active' | 'unavailable'
+
+export type FieldSignals = {
+  operation: SignalState
+  carriageConnection: SignalState
+  robotAlarm: SignalState
+  carriageAlarm: SignalState
+}
+
+export const unknownFieldSignals: FieldSignals = {
+  operation: 'unknown',
+  carriageConnection: 'unknown',
+  robotAlarm: 'unknown',
+  carriageAlarm: 'unknown',
+}
+export const inactiveRecipeSignals = {
+  carriageConnection: 'runOnly', robotAlarm: 'runOnly', carriageAlarm: 'runOnly',
+} as const
 
 export type ServerConnectionSnapshot = {
   state: ServerConnectionState
@@ -23,14 +42,16 @@ export type ServerConnectionSnapshot = {
   accessPosition: number | null
   command: RecipeCommand | null
   commandError: string | null
+  fieldSignals: FieldSignals
+  phases: ReadonlyMap<string, string>
   restoreSpeed: { recipeId: string; value: number } | null
 }
 
 export const initialConnection: ServerConnectionSnapshot = {
   state: 'disconnected',
-  message: '서버 주소를 확인해 주세요',
+  message: messages.checkServerAddress,
   hubState: 'disconnected',
-  hubMessage: '연결 대기',
+  hubMessage: messages.awaitingConnection,
   proxy: 'unknown',
   mode: null,
   recipes: null,
@@ -42,6 +63,8 @@ export const initialConnection: ServerConnectionSnapshot = {
   accessPosition: null,
   command: null,
   commandError: null,
+  fieldSignals: unknownFieldSignals,
+  phases: new Map(),
   restoreSpeed: null,
 }
 

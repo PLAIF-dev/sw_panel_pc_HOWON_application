@@ -1,10 +1,12 @@
+import { messages } from '../../../shared/ko-KR'
+import { fieldMapping, parameterSignal, recipeMapping } from './fieldSignals'
 import { connectionError, formatServerVersion, HttpResponseError, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
-import { canCommand } from './recipeCommands'
+import { canCommand, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
-import { initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnectionStore'
+import { inactiveRecipeSignals, initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnectionStore'
 
 type RunEvent = { recipe?: { recipeId?: string }; endReason?: string; paused?: boolean }
 
@@ -35,10 +37,11 @@ type PanelSessionDependencies = {
   api: PanelApi
   hubs: PanelHubs
   abort: AbortController
+  mapping?: typeof fieldMapping
 }
 
 export function createPanelSession(
-  { api, hubs, abort }: PanelSessionDependencies,
+  { api, hubs, abort, mapping = fieldMapping }: PanelSessionDependencies,
   publish: (snapshot: Partial<ServerConnectionSnapshot>) => void,
 ): PanelSession {
   const hub = hubs.run
@@ -54,12 +57,26 @@ export function createPanelSession(
   let hubGeneration = 0
   let snapshot = initialConnection
   let command: RecipeCommand | null = null
+  const hasFieldMapping = !!mapping.operation || Object.keys(mapping.recipes).length > 0
+  let fieldTimer: ReturnType<typeof setTimeout> | undefined
+  let fieldRun: string | null | undefined
+  let fieldRevision = 0
+  const phaseRequests = new Map<string, { phaseId: string; names: ReturnType<PanelApi['recipePhases']> }>()
   let parameterWrite: Promise<PromiseSettledResult<void>[]> | null = null
   const access = createClientAccess(hubs.clientAccess, hubs.clientId, () => api.leaveClientAccess(hubs.clientId), (state, position) => {
     if (apiConnected) report({ access: state, accessPosition: position })
   })
   const robotState = createRobotStateMonitor(hubs.robotState, () => api.proxyStatus(), (proxy) => {
-    if (apiConnected) report({ proxy })
+    if (!apiConnected) return
+    report({ proxy })
+    if (proxy !== 'connected') {
+      report({
+        fieldSignals: {
+          ...snapshot.fieldSignals,
+          robotAlarm: fieldRun === null ? 'runOnly' : 'unknown',
+        },
+      })
+    }
   })
 
   function report(update: Partial<ServerConnectionSnapshot>) {
@@ -68,10 +85,96 @@ export function createPanelSession(
     publish(update)
   }
 
+  function setFieldRun(run: typeof fieldRun) {
+    if (run === fieldRun) return
+    fieldRun = run
+    fieldRevision++
+    report({ fieldSignals: {
+      ...snapshot.fieldSignals,
+      ...(run === null ? inactiveRecipeSignals : {
+        carriageConnection: 'unknown', robotAlarm: 'unknown', carriageAlarm: 'unknown',
+      } as const),
+    } })
+  }
+
+  async function pollFieldSignals() {
+    if (!hasFieldMapping || !apiConnected || abort.signal.aborted) return
+    const request = fieldRevision
+    const epoch = connectionGeneration
+    const config = fieldRun ? recipeMapping(mapping, fieldRun) : undefined
+    const operation = mapping.operation
+    const [rawOperation, parameters] = await Promise.all([
+      operation ? api.slaveRegister(operation).catch((error) => {
+        if (epoch === connectionGeneration) checkHttpFailure(error)
+        return undefined
+      }) : undefined,
+      fieldRun && (config?.carriageConnection || config?.robotAlarm || config?.carriageAlarm)
+        ? api.runtimeParameters(fieldRun).catch((error) => {
+          if (epoch === connectionGeneration) checkHttpFailure(error)
+          return []
+        }) : [],
+    ])
+    if (!apiConnected || abort.signal.aborted || epoch !== connectionGeneration) return
+    const current = snapshot.fieldSignals
+    const carriageConnection = parameterSignal(config?.carriageConnection, parameters)
+    const next = {
+      ...current,
+      operation: operation?.values.find(([raw]) => raw === rawOperation)?.[1] ?? 'unknown',
+      ...(request === fieldRevision && fieldRun ? {
+        carriageConnection,
+        robotAlarm: snapshot.proxy === 'connected' ? parameterSignal(config?.robotAlarm, parameters) : 'unknown',
+        carriageAlarm: carriageConnection === 'connected' ? parameterSignal(config?.carriageAlarm, parameters) : 'unknown',
+      } : {}),
+    } satisfies typeof current
+    if (current.operation !== next.operation || current.carriageConnection !== next.carriageConnection ||
+      current.robotAlarm !== next.robotAlarm || current.carriageAlarm !== next.carriageAlarm) {
+      report({ fieldSignals: next })
+    }
+    fieldTimer = setTimeout(() => { void pollFieldSignals() }, 1000)
+  }
+
+  function clearPhase(id: string) {
+    phaseRequests.delete(id)
+    if (!snapshot.phases.has(id)) return
+    const phases = new Map(snapshot.phases)
+    phases.delete(id)
+    report({ phases })
+  }
+
+  hub.on('BlockStarted', (event: { recipeId?: string; phaseId?: string; isBackgroundPhase?: boolean }) => {
+    const id = event?.recipeId
+    const phaseId = event?.phaseId
+    if (!id || !phaseId || event.isBackgroundPhase !== false || !canSyncRuns() ||
+      (!subscriptions.has(id) && selected !== id) || terminal.has(eventRuns.get(id)?.state ?? 'running')) return
+
+    const previous = phaseRequests.get(id)
+    if (previous?.phaseId === phaseId) return
+    const current = { phaseId, names: previous?.names ?? api.recipePhases(id) }
+    phaseRequests.set(id, current)
+    if (snapshot.phases.has(id)) {
+      const phases = new Map(snapshot.phases)
+      phases.delete(id)
+      report({ phases })
+    }
+    void current.names.then((names) => {
+      if (phaseRequests.get(id) !== current || !canSyncRuns()) return
+      const name = names.get(phaseId)
+      if (!name) {
+        phaseRequests.delete(id)
+        return
+      }
+      report({ phases: new Map(snapshot.phases).set(id, name) })
+    }).catch(() => {
+      if (phaseRequests.get(id) === current) phaseRequests.delete(id)
+    })
+  })
+
   function reportRuns() {
     if (!eventsOnline || !runningSnapshot) return
     const runs = new Map(runningSnapshot)
     for (const [id, { state }] of eventRuns) runs.set(id, state)
+    const active = [...runs].filter(([, state]) => isActiveRun(state))
+    setFieldRun(active.length === 0 ? null : active.length === 1 ? active[0][0] : undefined)
     report({ runs })
   }
 
@@ -81,7 +184,10 @@ export function createPanelSession(
       if (!id || !apiConnected || abort.signal.aborted) return
       const state = toState(event)
       eventRuns.set(id, { state, revision: ++revision })
-      if (terminal.has(state) && snapshot.restoreSpeed?.recipeId === id) report({ restoreSpeed: null })
+      if (terminal.has(state)) {
+        clearPhase(id)
+        if (snapshot.restoreSpeed?.recipeId === id) report({ restoreSpeed: null })
+      }
       reportRuns()
     })
   }
@@ -123,7 +229,9 @@ export function createPanelSession(
     generation++
     eventRuns.clear()
     runningSnapshot = null
-    report({ runs: null, restoreSpeed: null })
+    setFieldRun(undefined)
+    phaseRequests.clear()
+    report({ runs: null, restoreSpeed: null, phases: new Map() })
   }
 
   function hubLost() {
@@ -136,27 +244,27 @@ export function createPanelSession(
   hub.onreconnecting(() => {
     if (abort.signal.aborted) return
     hubLost()
-    report({ hubState: 'reconnecting', hubMessage: 'Run Hub 미연결 (재연결 시도 중)' })
+    report({ hubState: 'reconnecting', hubMessage: messages.hubReconnecting })
   })
   hub.onreconnected(() => {
     if (!apiConnected || abort.signal.aborted) return
-    report({ hubState: 'connected', hubMessage: 'Run Hub 연결됨' })
+    report({ hubState: 'connected', hubMessage: messages.hubConnected })
     void syncRuns()
   })
   hub.onclose((error) => {
     if (abort.signal.aborted || !apiConnected) return
     hubLost()
-    report({ hubState: 'disconnected', hubMessage: error ? connectionError(error) : '실시간 연결 종료' })
+    report({ hubState: 'disconnected', hubMessage: error ? connectionError(error) : messages.hubClosed })
     scheduleRecovery()
   })
 
   async function startRunHub() {
     if (!apiConnected || abort.signal.aborted || hub.state !== 'Disconnected') return
-    report({ hubState: 'connecting', hubMessage: 'Run Hub 미연결 (연결 시도 중)' })
+    report({ hubState: 'connecting', hubMessage: messages.hubConnecting })
     try {
       await hub.start()
       if (!apiConnected || abort.signal.aborted) return
-      report({ hubState: 'connected', hubMessage: 'Run Hub 연결됨' })
+      report({ hubState: 'connected', hubMessage: messages.hubConnected })
       await syncRuns()
     } catch (error) {
       if (!apiConnected || abort.signal.aborted) return
@@ -198,6 +306,7 @@ export function createPanelSession(
         if (recipeId && prior && terminal.has(prior.state)) eventRuns.delete(recipeId)
         generation++
         runningSnapshot = null
+        setFieldRun(undefined)
         // Keep start controls locked until the authoritative running list is read.
         report({ runs: null })
         void syncRuns()
@@ -239,8 +348,7 @@ export function createPanelSession(
       running = await api.running()
     } catch (error) {
       if (!isCurrent()) return
-      runningSnapshot = null
-      report({ runs: null })
+      clearRunState()
       reportSyncError('run', connectionError(error))
       checkHttpFailure(error)
       scheduleRecovery()
@@ -252,6 +360,9 @@ export function createPanelSession(
       if (event.revision <= atRequest && !terminal.has(event.state)) eventRuns.delete(id)
     }
     runningSnapshot = active
+    for (const id of phaseRequests.keys()) {
+      if (!active.has(id) && !eventRuns.has(id)) clearPhase(id)
+    }
     if (snapshot.restoreSpeed && !command && active.get(snapshot.restoreSpeed.recipeId) !== 'paused') {
       report({ restoreSpeed: null })
     }
@@ -322,7 +433,7 @@ export function createPanelSession(
   async function connectApi() {
     if (!apiConnected) report({
       state: attempted ? 'reconnecting' : 'connecting',
-      message: attempted ? '저장된 주소로 재연결 시도 중' : 'API 서버 확인 중',
+      message: attempted ? messages.apiReconnecting : messages.checkingApi,
     })
     try {
       const version = await api.version()
@@ -330,8 +441,9 @@ export function createPanelSession(
       const wasOnline = apiConnected
       apiConnected = true
       attempted = true
-      report({ state: 'connected', message: `API 서버 연결됨 · ${formatServerVersion(version)}` })
+      report({ state: 'connected', message: messages.apiConnected(formatServerVersion(version)) })
       if (wasOnline) return
+      void pollFieldSignals()
       access.start()
       robotState.start()
       watchRecipeEvents()
@@ -341,6 +453,7 @@ export function createPanelSession(
       if (abort.signal.aborted) return
       attempted = true
       apiConnected = false
+      clearTimeout(fieldTimer)
       connectionGeneration++
       catalogSync = undefined
       eventsOnline = false
@@ -349,7 +462,10 @@ export function createPanelSession(
       releaseEvents = undefined
       hubLost()
       modeError = runError = null
-      report({ ...initialConnection, command, message: `${connectionError(error)} · 설정에서 주소를 확인하세요` })
+      report({
+        ...initialConnection, command,
+        message: messages.checkAddressAfterError(connectionError(error)),
+      })
       await Promise.allSettled([hub.stop(), access.stop(), robotState.stop()])
       scheduleRecovery()
     }
@@ -399,7 +515,7 @@ export function createPanelSession(
     },
     async readParameters(recipeId, signal) {
       await parameterWrite
-      if (abort.signal.aborted || !apiConnected) throw new Error('API 서버 연결을 확인해 주세요')
+      if (abort.signal.aborted || !apiConnected) throw new Error(messages.checkApi)
       try {
         return await api.runtimeParameters(recipeId, signal)
       } catch (error) {
@@ -409,9 +525,9 @@ export function createPanelSession(
     },
     async saveParameters(recipeId, changes) {
       if (abort.signal.aborted || !apiConnected || snapshot.access !== 'active' || selected !== recipeId) {
-        throw new Error('API 서버 연결과 접속 슬롯을 확인해 주세요')
+        throw new Error(messages.checkApiAndAccess)
       }
-      if (parameterWrite) throw new Error('이전 파라미터 저장이 진행 중입니다')
+      if (parameterWrite) throw new Error(messages.parameterWriteInProgress)
       parameterWrite = Promise.allSettled(changes.map((change) => api.saveParameter(recipeId, change, access.clientId)))
       try {
         const results = await parameterWrite
@@ -424,8 +540,10 @@ export function createPanelSession(
     async close() {
       abort.abort()
       clearTimeout(recovery)
+      clearTimeout(fieldTimer)
       releaseEvents?.()
       for (const name of Object.keys(runEvents)) hub.off(name)
+      hub.off('BlockStarted')
       if (hub.state === 'Connected') {
         await withTimeout(Promise.allSettled(
           [...subscriptions].map((id) => hub.send('UnsubscribeRecipe', id)),

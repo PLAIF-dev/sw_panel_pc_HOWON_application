@@ -24,3 +24,7 @@ The renderer is React + TypeScript and the desktop shell uses Electron with a co
 ## Windows touch panel
 
 Use the 1920×1080 display at 100% Windows display scaling. In the kiosk account, set **Settings > Time & language > Typing > Touch keyboard > Show the touch keyboard** to **Always** on Windows versions that offer this option. With the packaged app in kiosk mode, tap the IP and port fields and confirm that the Windows touch keyboard opens, the focused field stays visible, and the IP keyboard can enter a period. The runtime parameter editor uses the in-app keypad.
+
+## Field signal configuration
+
+Populate the production mapping in `src/renderer/ui/connection/fieldSignals.ts` with the site's confirmed Modbus slave service ID, register type, address, and value meanings. For each installed recipe, map carriage connection and robot alarm to runtime parameter IDs. Map the carriage alarm to the runtime parameter bound to the approved Modbus master register. Enter approved parameter units and ranges in that same recipe mapping. The production mapping starts empty, and the mock transport uses a separate sample mapping. Robot connection remains unavailable until the controller manager exposes its connection state.

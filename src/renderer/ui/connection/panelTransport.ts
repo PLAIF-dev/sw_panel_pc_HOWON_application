@@ -1,3 +1,4 @@
+import type { fieldMapping } from './fieldSignals'
 import type { ControlMode, PanelApi } from './panelApi'
 
 // A fresh connection owns its handlers and subscription state for a single panel session.
@@ -34,6 +35,7 @@ export type PanelHubs = {
 }
 
 export interface PanelTransportFactory {
+  readonly fieldMapping?: typeof fieldMapping
   createApi(baseUrl: string, signal: AbortSignal): PanelApi
   createHubs(baseUrl: string): PanelHubs
 }

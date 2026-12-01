@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 import { useEffect, useMemo, useRef } from 'react'
 import { initialConnection, useServerConnectionStore } from '../serverConnectionStore'
 import { createPanelSession, type PanelSession } from './panelSession'
@@ -14,7 +15,7 @@ export function usePanelSession(
   useEffect(() => {
     const baseUrl = address?.baseUrl
     useServerConnectionStore.setState(
-      baseUrl ? { ...initialConnection, state: 'connecting', message: 'API 서버 확인 중' } : initialConnection,
+      baseUrl ? { ...initialConnection, state: 'connecting', message: messages.checkingApi } : initialConnection,
     )
     if (!baseUrl) return
 
@@ -23,6 +24,7 @@ export function usePanelSession(
       api: transport.createApi(baseUrl, abort.signal),
       hubs: transport.createHubs(baseUrl),
       abort,
+      mapping: transport.fieldMapping,
     }, useServerConnectionStore.setState)
     session.current = active
     void shutdown.current.then(() => {
@@ -42,7 +44,7 @@ export function usePanelSession(
 
   return useMemo(() => {
     function activeSession() {
-      if (!session.current) throw new Error('API 서버 연결을 확인해 주세요')
+      if (!session.current) throw new Error(messages.checkApi)
       return session.current
     }
     return {

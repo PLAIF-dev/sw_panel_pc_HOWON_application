@@ -1,12 +1,17 @@
+import { messages } from '../../../../shared/ko-KR'
+import { mockFieldMapping } from '../fieldSignals'
 import { HttpResponseError, type Recipe, type RunningRecipe, type RuntimeParameter } from '../panelApi'
 import type { PanelHub, PanelTransportFactory, RecipeEventHandlers } from '../panelTransport'
 
 const clientId = 'mock-panel'
-const recipe: Recipe = { recipeId: 'mock-recipe', name: '모의 레시피', type: 'recipe' }
+const recipes: Recipe[] = [
+  { recipeId: 'mock-recipe', name: messages.mockRecipe, type: 'recipe' },
+  { recipeId: 'mock-secondary-recipe', name: messages.mockSecondaryRecipe, type: 'recipe' },
+]
 const sampleParameters: RuntimeParameter[] = [
-  { id: 'enabled', name: '사용 여부', kind: 'bool', value: true, writable: true },
-  { id: 'count', name: '반복 횟수', kind: 'int', value: 3, writable: true },
-  { id: 'ratio', name: '속도 비율', kind: 'float', value: 0.8, writable: true },
+  { id: 'enabled', name: messages.mockEnabled, kind: 'bool', value: true, writable: true },
+  { id: 'count', name: messages.mockCount, kind: 'int', value: 3, writable: true },
+  { id: 'ratio', name: messages.mockRatio, kind: 'float', value: 0.8, writable: true },
 ]
 
 type MockHubHandlers = {
@@ -36,7 +41,7 @@ class MockHub implements PanelHub {
   }
 
   async invoke(method: string, id?: string) {
-    if (this.state !== 'Connected') throw new Error('모의 Hub가 연결되어 있지 않습니다.')
+    if (this.state !== 'Connected') throw new Error(messages.mockHubOffline)
     this.handlers.invoke?.(method, id)
   }
 
@@ -67,6 +72,8 @@ class MockHub implements PanelHub {
   }
 }
 
+const phaseId = 'mock-phase'
+
 type RunListener = (recipeId: string, event: string) => void
 
 function createMockServer() {
@@ -92,12 +99,13 @@ export function createMockPanelTransport(): PanelTransportFactory {
   }
 
   return {
+    fieldMapping: mockFieldMapping,
     createApi(baseUrl, signal) {
       const server = getServer(baseUrl)
 
       function checkRunning(recipeId: string) {
         signal.throwIfAborted()
-        if (server.run?.recipeId !== recipeId) throw new HttpResponseError(404, '모의 레시피가 실행 중이 아닙니다.')
+        if (server.run?.recipeId !== recipeId) throw new HttpResponseError(404, messages.mockRecipeNotRunning)
         return server.run
       }
 
@@ -108,11 +116,11 @@ export function createMockPanelTransport(): PanelTransportFactory {
       return {
         async version() {
           signal.throwIfAborted()
-          return '모의 서버'
+          return messages.mockServer
         },
         async recipes() {
           signal.throwIfAborted()
-          return [{ ...recipe }]
+          return recipes.map((recipe) => ({ ...recipe }))
         },
         async controlMode() {
           signal.throwIfAborted()
@@ -126,14 +134,23 @@ export function createMockPanelTransport(): PanelTransportFactory {
           signal.throwIfAborted()
           return server.globalSpeed
         },
+        async recipePhases() {
+          signal.throwIfAborted()
+          return new Map([[phaseId, messages.mockPhase]])
+        },
+        async slaveRegister() {
+          signal.throwIfAborted()
+          return !server.run ? 0 : server.run.state === 'paused' ? 2 : 1
+        },
         async command(action, id, _clientId, speed) {
           signal.throwIfAborted()
           if (action === 'run') {
-            if (id !== recipe.recipeId) throw new HttpResponseError(404, '모의 레시피를 찾을 수 없습니다.')
-            if (server.run) throw new HttpResponseError(409, '이미 실행 중입니다.')
+            if (!recipes.some(({ recipeId }) => recipeId === id)) throw new HttpResponseError(404, messages.mockRecipeMissing)
+            if (server.run) throw new HttpResponseError(409, messages.mockRecipeAlreadyRunning)
             server.run = { recipeId: id, state: 'running' }
             server.parameters = sampleParameters.map((parameter) => ({ ...parameter }))
             server.recipeEventListeners.forEach((handler) => handler.onRunStarted(id))
+            sendRunEvent(id, 'BlockStarted')
             return
           }
           const running = checkRunning(id)
@@ -147,6 +164,7 @@ export function createMockPanelTransport(): PanelTransportFactory {
               server.globalSpeed = speed ?? server.globalSpeed
               running.state = 'running'
               sendRunEvent(id, 'RecipeResumed')
+              sendRunEvent(id, 'BlockStarted')
               break
             case 'stop':
               if (running.state === 'paused' && speed !== undefined) server.globalSpeed = speed
@@ -158,13 +176,18 @@ export function createMockPanelTransport(): PanelTransportFactory {
         async runtimeParameters(recipeId, readSignal) {
           readSignal?.throwIfAborted()
           checkRunning(recipeId)
-          return server.parameters.map((parameter) => ({ ...parameter }))
+          return [
+            ...server.parameters.map((parameter) => ({ ...parameter })),
+            { id: 'carriage-connected', name: messages.carriageConnection, kind: 'bool', value: true, writable: false },
+            { id: 'robot-alarm', name: messages.robotAlarm, kind: 'int', value: 0, writable: false },
+            { id: 'carriage-alarm', name: messages.carriageAlarm, kind: 'int', value: 0, writable: false },
+          ]
         },
         async saveParameter(recipeId, change) {
           checkRunning(recipeId)
           const parameter = server.parameters.find(({ id }) => id === change.id)
-          if (!parameter) throw new HttpResponseError(404, '모의 파라미터를 찾을 수 없습니다.')
-          if (!parameter.writable) throw new HttpResponseError(409, '읽기 전용 파라미터입니다.')
+          if (!parameter) throw new HttpResponseError(404, messages.mockParameterMissing)
+          if (!parameter.writable) throw new HttpResponseError(409, messages.mockParameterReadOnly)
           parameter.value = change.value
         },
         async proxyStatus() {
@@ -178,7 +201,8 @@ export function createMockPanelTransport(): PanelTransportFactory {
       const server = getServer(baseUrl)
       const subscriptions = new Set<string>()
       const listener: RunListener = (recipeId, event) => {
-        if (subscriptions.has(recipeId)) run.emit(event, { recipe: { recipeId } })
+        if (subscriptions.has(recipeId)) run.emit(event, event === 'BlockStarted'
+          ? { recipeId, phaseId, isBackgroundPhase: false } : { recipe: { recipeId } })
       }
       const run = new MockHub({
         start: () => { server.runListeners.add(listener) },

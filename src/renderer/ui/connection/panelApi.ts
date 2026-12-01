@@ -1,3 +1,5 @@
+import { messages } from '../../../shared/ko-KR'
+import type { SlaveSignal } from './fieldSignals'
 import type { RobotProxyStatus } from '../robotProxyStatus'
 
 export type Recipe = { recipeId: string; name: string; type: 'recipe' | 'trainingRecipe' }
@@ -8,7 +10,7 @@ export type RunningRecipe = { recipeId: string; state: RunState }
 
 export class HttpResponseError extends Error {
   constructor(readonly status: number, detail?: string) {
-    super(detail ? `HTTP ${status} · ${detail}` : `서버가 요청을 거부했습니다 (HTTP ${status})`)
+    super(detail ? `HTTP ${status} · ${detail}` : messages.httpRejected(status))
   }
 }
 
@@ -30,6 +32,8 @@ export interface PanelApi {
   controlMode(): Promise<ControlMode>
   running(): Promise<RunningRecipe[]>
   globalSpeed(): Promise<number>
+  recipePhases(recipeId: string): Promise<Map<string, string>>
+  slaveRegister(signal: SlaveSignal): Promise<number | undefined>
   command(action: RecipeCommand, id: string, clientId: string, globalSpeed?: number): Promise<void>
   runtimeParameters(recipeId: string, signal?: AbortSignal): Promise<RuntimeParameter[]>
   saveParameter(recipeId: string, change: ParameterChange, clientId: string): Promise<void>
@@ -43,9 +47,9 @@ export function formatServerVersion(version: string): string {
 
 export function connectionError(error: unknown) {
   if (error instanceof HttpResponseError) return error.message
-  if (error instanceof DOMException && error.name === 'TimeoutError') return '응답 시간 초과'
+  if (error instanceof DOMException && error.name === 'TimeoutError') return messages.timeout
   if (error instanceof Error && (error.name === 'SyntaxError' || error instanceof TypeError)) {
-    return error.name === 'SyntaxError' ? '서버 응답 형식을 확인해 주세요' : '서버에 접속할 수 없습니다'
+    return error.name === 'SyntaxError' ? messages.invalidServerResponse : messages.serverUnreachable
   }
-  return error instanceof Error ? error.message : '알 수 없는 연결 오류'
+  return error instanceof Error ? error.message : messages.unknownConnectionError
 }

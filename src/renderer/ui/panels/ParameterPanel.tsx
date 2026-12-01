@@ -1,5 +1,5 @@
 import { messages } from '../../../shared/ko-KR'
-import { fieldMapping, recipeMapping, type ParameterMetadata } from '../connection/fieldSignals'
+import { recipeMapping, type FieldMapping, type ParameterMetadata } from '../connection/fieldSignals'
 import { useEffect, useRef, useState } from 'react'
 import { PanelInput } from '../components/PanelInput'
 import { PanelSection } from '../components/PanelSection'
@@ -12,7 +12,7 @@ import { keyboardValue, numericDraft, parameterDisplay, parameterInput, paramete
 
 type ParameterPanelProps = {
   connected: boolean
-  mapping: typeof fieldMapping
+  mapping: FieldMapping
   canWrite: boolean
   selectedRecipe: Recipe | null
   readParameters: PanelSession['readParameters']

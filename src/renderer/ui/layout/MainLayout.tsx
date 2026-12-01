@@ -2,8 +2,8 @@ import { messages } from '../../../shared/ko-KR'
 import type { ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
 import type { RobotProxyStatus } from '../robotProxyStatus'
-import { signalLabels } from '../connection/fieldSignals'
-import type { FieldSignals, ServerConnectionState } from '../serverConnectionStore'
+import { signalLabels, type FieldSignals } from '../connection/fieldSignals'
+import type { ServerConnectionState } from '../serverConnectionStore'
 import type { PanelId } from './panelLayoutConfig'
 
 export type MainNavItem = {

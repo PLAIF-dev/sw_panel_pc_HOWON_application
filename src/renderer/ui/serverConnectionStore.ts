@@ -1,5 +1,5 @@
 import { messages } from '../../shared/ko-KR'
-import type { SignalState } from './connection/fieldSignals'
+import { unknownFieldSignals, type FieldSignals } from './connection/fieldSignals'
 import { create } from 'zustand'
 import type { ControlMode, Recipe, RecipeCommand, RunState } from './connection/panelApi'
 import type { RobotProxyStatus } from './robotProxyStatus'
@@ -8,23 +8,6 @@ export type ServerConnectionState = 'disconnected' | 'connecting' | 'reconnectin
 export type RecipeRunDisplay = RunState | 'completed' | 'stopped' | 'failed'
 
 export type ClientAccessState = 'checking' | 'waiting' | 'active' | 'unavailable'
-
-export type FieldSignals = {
-  operation: SignalState
-  carriageConnection: SignalState
-  robotAlarm: SignalState
-  carriageAlarm: SignalState
-}
-
-export const unknownFieldSignals: FieldSignals = {
-  operation: 'unknown',
-  carriageConnection: 'unknown',
-  robotAlarm: 'unknown',
-  carriageAlarm: 'unknown',
-}
-export const inactiveRecipeSignals = {
-  carriageConnection: 'runOnly', robotAlarm: 'runOnly', carriageAlarm: 'runOnly',
-} as const
 
 export type ServerConnectionSnapshot = {
   state: ServerConnectionState

@@ -3,6 +3,20 @@ import { messages } from '../../../shared/ko-KR'
 export type SignalState = 'unknown' | 'runOnly' | 'connected' | 'disconnected' |
   'idle' | 'running' | 'paused' | 'normal' | 'emergency'
 
+export type FieldSignals = {
+  operation: SignalState
+  carriageConnection: SignalState
+  robotAlarm: SignalState
+  carriageAlarm: SignalState
+}
+
+export const unknownFieldSignals: FieldSignals = {
+  operation: 'unknown',
+  carriageConnection: 'unknown',
+  robotAlarm: 'unknown',
+  carriageAlarm: 'unknown',
+}
+
 export const signalLabels: Record<SignalState, string> = {
   unknown: messages.unavailable,
   runOnly: messages.availableDuringRun,
@@ -36,7 +50,7 @@ type RecipeMapping = {
   parameters?: Readonly<Record<string, ParameterMetadata>>
 }
 
-type FieldMapping = {
+export type FieldMapping = {
   operation?: SlaveSignal
   recipes: Readonly<Record<string, RecipeMapping>>
 }

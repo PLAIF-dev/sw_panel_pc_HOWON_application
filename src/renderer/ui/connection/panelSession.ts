@@ -1,12 +1,14 @@
 import { messages } from '../../../shared/ko-KR'
-import { fieldMapping, parameterSignal, recipeMapping } from './fieldSignals'
+import { fieldMapping, type FieldMapping } from './fieldSignals'
+import { createFieldSignalMonitor } from './fieldSignalMonitor'
+import { createRecipePhaseMonitor } from './recipePhaseMonitor'
 import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
 import { canCommand, controlModeBlock, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
-import { inactiveRecipeSignals, initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnectionStore'
+import { initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnectionStore'
 
 type RunEvent = { recipe?: { recipeId?: string }; endReason?: string; paused?: boolean }
 
@@ -38,7 +40,7 @@ type PanelSessionDependencies = {
   api: PanelApi
   hubs: PanelHubs
   abort: AbortController
-  mapping?: typeof fieldMapping
+  mapping?: FieldMapping
 }
 
 export function createPanelSession(
@@ -48,7 +50,6 @@ export function createPanelSession(
   const hub = hubs.run
   const subscriptions = new Set<string>()
   const eventRuns = new Map<string, { state: RecipeRunDisplay; revision: number }>()
-  const terminal = new Set<RecipeRunDisplay>(['completed', 'stopped', 'failed'])
   let runningSnapshot: ServerConnectionSnapshot['runs'] = null
   let revision = 0
   let selected: string | null = null
@@ -59,28 +60,20 @@ export function createPanelSession(
   let snapshot = initialConnection
   let command: RecipeCommand | null = null
   let speedRevision = 0
-  const hasFieldMapping = !!mapping.operation || Object.keys(mapping.recipes).length > 0
-  let fieldTimer: ReturnType<typeof setTimeout> | undefined
-  let fieldRun: string | null | undefined
-  let fieldRevision = 0
-  const phaseRequests = new Map<string, { phaseId: string; names: ReturnType<PanelApi['recipePhases']> }>()
   let parameterWrite: Promise<PromiseSettledResult<void>[]> | null = null
+  const fieldSignals = createFieldSignalMonitor(api, mapping, (signals) => report({ fieldSignals: signals }), checkHttpFailure)
+  const phases = createRecipePhaseMonitor((id) => api.recipePhases(id), canSyncRuns, (names) => report({ phases: names }))
   const access = createClientAccess(hubs.clientAccess, hubs.clientId, () => api.leaveClientAccess(hubs.clientId), (state, position) => {
     if (apiConnected) report({ access: state, accessPosition: position })
   })
   const robotState = createRobotStateMonitor(hubs.robotState, () => api.proxyStatus(), (proxy) => {
     if (!apiConnected) return
     report({ proxy })
+    fieldSignals.setProxy(proxy)
     if (proxy === 'connected' && !command) void refreshSpeed()
     else if (proxy !== 'connected') {
       speedRevision++
-      report({
-        appliedSpeed: null,
-        fieldSignals: {
-          ...snapshot.fieldSignals,
-          robotAlarm: fieldRun === null ? 'runOnly' : 'unknown',
-        },
-      })
+      report({ appliedSpeed: null })
     }
   })
 
@@ -97,88 +90,14 @@ export function createPanelSession(
     return value
   }
 
-  function setFieldRun(run: typeof fieldRun) {
-    if (run === fieldRun) return
-    fieldRun = run
-    fieldRevision++
-    report({ fieldSignals: {
-      ...snapshot.fieldSignals,
-      ...(run === null ? inactiveRecipeSignals : {
-        carriageConnection: 'unknown', robotAlarm: 'unknown', carriageAlarm: 'unknown',
-      } as const),
-    } })
-  }
-
-  async function pollFieldSignals() {
-    if (!hasFieldMapping || !apiConnected || abort.signal.aborted) return
-    const request = fieldRevision
-    const epoch = connectionGeneration
-    const config = fieldRun ? recipeMapping(mapping, fieldRun) : undefined
-    const operation = mapping.operation
-    const [rawOperation, parameters] = await Promise.all([
-      operation ? api.slaveRegister(operation).catch((error) => {
-        if (epoch === connectionGeneration) checkHttpFailure(error)
-        return undefined
-      }) : undefined,
-      fieldRun && (config?.carriageConnection || config?.robotAlarm || config?.carriageAlarm)
-        ? api.runtimeParameters(fieldRun).catch((error) => {
-          if (epoch === connectionGeneration) checkHttpFailure(error)
-          return []
-        }) : [],
-    ])
-    if (!apiConnected || abort.signal.aborted || epoch !== connectionGeneration) return
-    const current = snapshot.fieldSignals
-    const carriageConnection = parameterSignal(config?.carriageConnection, parameters)
-    const next = {
-      ...current,
-      operation: operation?.values.find(([raw]) => raw === rawOperation)?.[1] ?? 'unknown',
-      ...(request === fieldRevision && fieldRun ? {
-        carriageConnection,
-        robotAlarm: snapshot.proxy === 'connected' ? parameterSignal(config?.robotAlarm, parameters) : 'unknown',
-        carriageAlarm: carriageConnection === 'connected' ? parameterSignal(config?.carriageAlarm, parameters) : 'unknown',
-      } : {}),
-    } satisfies typeof current
-    if (current.operation !== next.operation || current.carriageConnection !== next.carriageConnection ||
-      current.robotAlarm !== next.robotAlarm || current.carriageAlarm !== next.carriageAlarm) {
-      report({ fieldSignals: next })
-    }
-    fieldTimer = setTimeout(() => { void pollFieldSignals() }, 1000)
-  }
-
-  function clearPhase(id: string) {
-    phaseRequests.delete(id)
-    if (!snapshot.phases.has(id)) return
-    const phases = new Map(snapshot.phases)
-    phases.delete(id)
-    report({ phases })
-  }
-
   hub.on('BlockStarted', (event: { recipeId?: string; phaseId?: string; isBackgroundPhase?: boolean }) => {
     const id = event?.recipeId
     const phaseId = event?.phaseId
     if (!id || !phaseId || event.isBackgroundPhase !== false || !canSyncRuns() ||
-      (!subscriptions.has(id) && selected !== id) || terminal.has(eventRuns.get(id)?.state ?? 'running')) return
-
-    const previous = phaseRequests.get(id)
-    if (previous?.phaseId === phaseId) return
-    const current = { phaseId, names: previous?.names ?? api.recipePhases(id) }
-    phaseRequests.set(id, current)
-    if (snapshot.phases.has(id)) {
-      const phases = new Map(snapshot.phases)
-      phases.delete(id)
-      report({ phases })
-    }
-    void current.names.then((names) => {
-      if (phaseRequests.get(id) !== current || !canSyncRuns()) return
-      const name = names.get(phaseId)
-      if (!name) {
-        phaseRequests.delete(id)
-        return
-      }
-      report({ phases: new Map(snapshot.phases).set(id, name) })
-    }).catch(() => {
-      if (phaseRequests.get(id) === current) phaseRequests.delete(id)
-    })
+      (!subscriptions.has(id) && selected !== id)) return
+    const run = eventRuns.get(id)
+    if (run && !isActiveRun(run.state)) return
+    phases.observe(id, phaseId)
   })
 
   function reportRuns() {
@@ -186,7 +105,7 @@ export function createPanelSession(
     const runs = new Map(runningSnapshot)
     for (const [id, { state }] of eventRuns) runs.set(id, state)
     const active = [...runs].filter(([, state]) => isActiveRun(state))
-    setFieldRun(active.length === 0 ? null : active.length === 1 ? active[0][0] : undefined)
+    fieldSignals.setRun(active.length === 0 ? null : active.length === 1 ? active[0][0] : undefined)
     report({ runs })
   }
 
@@ -196,8 +115,8 @@ export function createPanelSession(
       if (!id || !apiConnected || abort.signal.aborted) return
       const state = toState(event)
       eventRuns.set(id, { state, revision: ++revision })
-      if (terminal.has(state)) {
-        clearPhase(id)
+      if (!isActiveRun(state)) {
+        phases.remove(id)
         if (snapshot.restoreSpeed?.recipeId === id) report({ restoreSpeed: null })
       }
       reportRuns()
@@ -241,9 +160,8 @@ export function createPanelSession(
     generation++
     eventRuns.clear()
     runningSnapshot = null
-    setFieldRun(undefined)
-    phaseRequests.clear()
-    report({ runs: null, restoreSpeed: null, phases: new Map() })
+    fieldSignals.setRun(undefined)
+    report({ runs: null, restoreSpeed: null, phases: phases.reset() })
   }
 
   function hubLost() {
@@ -315,10 +233,10 @@ export function createPanelSession(
         if (!eventsOnline || abort.signal.aborted) return
         // A new execution may reuse the ID of a recipe whose previous run has ended.
         const prior = recipeId ? eventRuns.get(recipeId) : undefined
-        if (recipeId && prior && terminal.has(prior.state)) eventRuns.delete(recipeId)
+        if (recipeId && prior && !isActiveRun(prior.state)) eventRuns.delete(recipeId)
         generation++
         runningSnapshot = null
-        setFieldRun(undefined)
+        fieldSignals.setRun(undefined)
         // Keep start controls locked until the authoritative running list is read.
         report({ runs: null })
         void syncRuns()
@@ -369,12 +287,10 @@ export function createPanelSession(
     if (!isCurrent()) return
     const active = new Map<string, RecipeRunDisplay>(running.map(({ recipeId, state }) => [recipeId, state]))
     for (const [id, event] of eventRuns) {
-      if (event.revision <= atRequest && !terminal.has(event.state)) eventRuns.delete(id)
+      if (event.revision <= atRequest && isActiveRun(event.state)) eventRuns.delete(id)
     }
     runningSnapshot = active
-    for (const id of phaseRequests.keys()) {
-      if (!active.has(id) && !eventRuns.has(id)) clearPhase(id)
-    }
+    phases.retain((id) => active.has(id) || eventRuns.has(id))
     if (snapshot.restoreSpeed && !command && active.get(snapshot.restoreSpeed.recipeId) !== 'paused') {
       report({ restoreSpeed: null })
     }
@@ -455,7 +371,7 @@ export function createPanelSession(
       attempted = true
       report({ state: 'connected', message: messages.apiConnected(formatServerVersion(version)) })
       if (wasOnline) return
-      void pollFieldSignals()
+      fieldSignals.start()
       access.start()
       robotState.start()
       watchRecipeEvents()
@@ -465,7 +381,7 @@ export function createPanelSession(
       if (abort.signal.aborted) return
       attempted = true
       apiConnected = false
-      clearTimeout(fieldTimer)
+      fieldSignals.stop()
       speedRevision++
       connectionGeneration++
       catalogSync = undefined
@@ -590,7 +506,7 @@ export function createPanelSession(
     async close() {
       abort.abort()
       clearTimeout(recovery)
-      clearTimeout(fieldTimer)
+      fieldSignals.stop()
       releaseEvents?.()
       for (const name of Object.keys(runEvents)) hub.off(name)
       hub.off('BlockStarted')

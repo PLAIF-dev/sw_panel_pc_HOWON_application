@@ -1,5 +1,6 @@
 import { messages } from '../../../shared/ko-KR'
 import { useState } from 'react'
+import { maxFavoriteRecipes } from '../recipePreferences'
 import type { Recipe } from '../connection/panelApi'
 import type { ServerConnectionSnapshot } from '../serverConnectionStore'
 import { PanelCard, PanelSection } from '../components/PanelSection'
@@ -48,7 +49,7 @@ export function FavoriteSettingsSection({
       className="favorites-settings"
       title={messages.favorites}
       titleLevel={1}
-      titleAccessory={<span className="counter-badge">{messages.favoriteCount(favorites.length, 4)}</span>}
+      titleAccessory={<span className="counter-badge">{messages.favoriteCount(favorites.length, maxFavoriteRecipes)}</span>}
       detail={(
         <div className="favorite-order-actions">
           {draft ? (
@@ -66,7 +67,7 @@ export function FavoriteSettingsSection({
         : messages.favoriteLimitHint}
     >
       <div className="favorite-slots">
-        {Array.from({ length: 4 }, (_, index) => {
+        {Array.from({ length: maxFavoriteRecipes }, (_, index) => {
           const recipe = favorites.find(({ recipeId }) => recipeId === order[index])
           return recipe ? (
             <PanelCard className="favorite-slot filled" key={recipe.recipeId}>

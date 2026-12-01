@@ -1,5 +1,6 @@
 import { messages } from '../../../shared/ko-KR'
 import type { Recipe } from '../connection/panelApi'
+import type { ServerProbe } from '../connection/useServerSettings'
 import type { ServerConnectionSnapshot } from '../serverConnectionStore'
 import { PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
@@ -12,7 +13,7 @@ type SettingsPanelProps = {
   atFavoriteCapacity: boolean
   ip: string
   port: string
-  probe: { kind: 'busy' | 'success' | 'error'; message: string } | null
+  probe: ServerProbe | null
   onIpChange: (value: string) => void
   onPortChange: (value: string) => void
   onRefreshRecipes: () => void

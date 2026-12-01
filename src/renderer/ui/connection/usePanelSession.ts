@@ -1,31 +1,39 @@
 import { messages } from '../../../shared/ko-KR'
-import { useEffect, useMemo, useRef } from 'react'
-import { initialConnection, useServerConnectionStore } from '../serverConnectionStore'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { initialConnection, type ServerConnectionSnapshot } from '../serverConnection'
 import { createPanelSession, type PanelSession } from './panelSession'
 import type { PanelTransportFactory } from './panelTransport'
+
+const connecting: ServerConnectionSnapshot = {
+  ...initialConnection,
+  state: 'connecting',
+  message: messages.checkingApi,
+}
 
 export function usePanelSession(
   transport: PanelTransportFactory,
   address: { baseUrl: string } | null,
-  recipeId: string | null,
 ) {
   const session = useRef<PanelSession | null>(null)
   const shutdown = useRef(Promise.resolve())
 
+  const target = useMemo(() => ({ transport, address }), [transport, address])
+  const [reported, setReported] = useState<{ target: typeof target; snapshot: ServerConnectionSnapshot }>()
+  const connection = reported?.target === target
+    ? reported.snapshot
+    : address ? connecting : initialConnection
+
   useEffect(() => {
-    const baseUrl = address?.baseUrl
-    useServerConnectionStore.setState(
-      baseUrl ? { ...initialConnection, state: 'connecting', message: messages.checkingApi } : initialConnection,
-    )
+    const baseUrl = target.address?.baseUrl
     if (!baseUrl) return
 
     const abort = new AbortController()
     const active = createPanelSession({
-      api: transport.createApi(baseUrl, abort.signal),
-      hubs: transport.createHubs(baseUrl),
+      api: target.transport.createApi(baseUrl, abort.signal),
+      hubs: target.transport.createHubs(baseUrl),
       abort,
-      mapping: transport.fieldMapping,
-    }, useServerConnectionStore.setState)
+      mapping: target.transport.fieldMapping,
+    }, (snapshot) => setReported({ target, snapshot }))
     session.current = active
     void shutdown.current.then(() => {
       if (session.current === active) active.start()
@@ -36,18 +44,15 @@ export function usePanelSession(
       const closed = active.close().catch(console.error)
       shutdown.current = Promise.all([shutdown.current, closed]).then(() => undefined)
     }
-  }, [address, transport])
+  }, [target])
 
-  useEffect(() => {
-    session.current?.selectRecipe(recipeId)
-  }, [address, recipeId, transport])
-
-  return useMemo(() => {
+  const actions = useMemo(() => {
     function activeSession() {
       if (!session.current) throw new Error(messages.checkApi)
       return session.current
     }
     return {
+      selectRecipe: (recipeId: string | null) => session.current?.selectRecipe(recipeId),
       refreshRecipes: () => session.current?.refreshRecipes(),
       changeControlMode: (...args: Parameters<PanelSession['changeControlMode']>) => session.current?.changeControlMode(...args),
       executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
@@ -55,4 +60,6 @@ export function usePanelSession(
       saveParameters: async (...args: Parameters<PanelSession['saveParameters']>) => activeSession().saveParameters(...args),
     }
   }, [])
+
+  return { connection, actions }
 }

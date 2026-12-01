@@ -19,7 +19,7 @@ export function readRecipePreferences(storagePrefix: string, baseUrl?: string): 
       }
     }
   } catch {
-    // Invalid saved preferences fall back to an empty selection.
+    // 저장된 설정을 읽을 수 없으면 즐겨찾기와 선택을 비운다.
   }
   return { favorites: [], selected: null }
 }
@@ -46,7 +46,7 @@ export function reorderFavorites(
   if (orderedIds.length !== visibleIds.size || new Set(orderedIds).size !== orderedIds.length ||
     orderedIds.some((id) => !visibleIds.has(id))) return null
 
-  // Keep the saved positions of recipes that are absent from the current catalog.
+  // 현재 목록에 없는 레시피의 저장 위치를 유지한다.
   const order = orderedIds[Symbol.iterator]()
   return {
     favorites: preferences.favorites.map((id) => visibleIds.has(id) ? order.next().value ?? id : id),

@@ -1,6 +1,5 @@
-import { messages } from '../../shared/ko-KR'
 import { fieldMapping } from './connection/fieldSignals'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { PanelTransportFactory } from './connection/panelTransport'
 import { isActiveRun } from './connection/recipeCommands'
 import { readServerAddress, type ServerAddress } from './connection/serverAddress'
@@ -12,7 +11,6 @@ import {
 } from './recipePreferences'
 import { MainLayout } from './layout/MainLayout'
 import { gnbItems, type PanelId } from './layout/panelLayoutConfig'
-import { initialConnection, useServerConnectionStore } from './serverConnectionStore'
 import { MonitorView } from './panels/monitor/MonitorView'
 import { ParameterPanel } from './panels/ParameterPanel'
 import { SettingsPanel } from './panels/SettingsPanel'
@@ -26,17 +24,19 @@ export default function App({ transport, storagePrefix = '' }: {
   const [address, setAddress] = useState(() => readServerAddress(storagePrefix))
   const [preferences, setPreferences] = useState(() => readRecipePreferences(storagePrefix, address?.baseUrl))
   const serverSettings = useServerSettings(transport, storagePrefix, applyServerAddress)
-  const connection = useServerConnectionStore()
+  const { connection, actions: session } = usePanelSession(transport, address)
   const connected = connection.state === 'connected'
   const resolved = resolveRecipePreferences(connection.recipes ?? [], preferences)
   const { favorites, selected } = resolved
 
-  const session = usePanelSession(transport, address, selected?.recipeId ?? null)
+  const selectedId = selected?.recipeId ?? null
+  useEffect(() => {
+    session.selectRecipe(selectedId)
+  }, [address, selectedId, session, transport])
   const selectedRunning = selected !== null && isActiveRun(connection.runs?.get(selected.recipeId))
 
   function applyServerAddress(next: ServerAddress) {
     if (address?.baseUrl !== next.baseUrl) setPreferences(readRecipePreferences(storagePrefix, next.baseUrl))
-    useServerConnectionStore.setState({ ...initialConnection, state: 'connecting', message: messages.savedAddressConnecting })
     setAddress(next)
   }
 

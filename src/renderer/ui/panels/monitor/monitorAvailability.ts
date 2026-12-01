@@ -1,7 +1,7 @@
 import { messages } from '../../../../shared/ko-KR'
 import type { RecipeCommand } from '../../connection/panelApi'
 import { controlModeBlock, isActiveRun, recipeCommandBlock } from '../../connection/recipeCommands'
-import type { ServerConnectionSnapshot } from '../../serverConnectionStore'
+import type { ServerConnectionSnapshot } from '../../serverConnection'
 
 type CommandBlock = NonNullable<ReturnType<typeof recipeCommandBlock>>
 

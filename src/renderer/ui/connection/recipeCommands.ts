@@ -1,5 +1,5 @@
 import type { RecipeCommand } from './panelApi'
-import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../serverConnectionStore'
+import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../serverConnection'
 
 export function isActiveRun(state: RecipeRunDisplay | undefined) {
   return state !== undefined && state !== 'completed' && state !== 'stopped' && state !== 'failed'

@@ -8,7 +8,7 @@ import { createClientAccess } from './clientAccess'
 import { canCommand, controlModeBlock, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
-import { initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnectionStore'
+import { initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnection'
 
 type RunEvent = { recipe?: { recipeId?: string }; endReason?: string; paused?: boolean }
 
@@ -45,7 +45,7 @@ type PanelSessionDependencies = {
 
 export function createPanelSession(
   { api, hubs, abort, mapping = fieldMapping }: PanelSessionDependencies,
-  publish: (snapshot: Partial<ServerConnectionSnapshot>) => void,
+  publish: (snapshot: ServerConnectionSnapshot) => void,
 ): PanelSession {
   const hub = hubs.run
   const subscriptions = new Set<string>()
@@ -80,7 +80,7 @@ export function createPanelSession(
   function report(update: Partial<ServerConnectionSnapshot>) {
     if (abort.signal.aborted) return
     snapshot = { ...snapshot, ...update }
-    publish(update)
+    publish(snapshot)
   }
 
   async function refreshSpeed() {

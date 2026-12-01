@@ -13,7 +13,6 @@ export const messages = {
   brandName: "PLAiF",
   modbus: "Modbus",
   invalidServerAddress: "유효한 IPv4 주소와 포트(1–65535)를 입력하세요",
-  savedAddressConnecting: "저장한 주소로 연결 시도 중",
   checkingAddress: (address: string) => `${address} 확인 중`,
   addressConnected: (address: string, version: string) => `${address} 연결 성공 · ${version}`,
   integerRequired: "정수를 입력하세요",

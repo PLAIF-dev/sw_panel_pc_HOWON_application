@@ -1,7 +1,7 @@
 import { messages } from '../../../shared/ko-KR'
 import type { Recipe } from '../connection/panelApi'
 import type { ServerProbe } from '../connection/useServerSettings'
-import type { ServerConnectionSnapshot } from '../serverConnectionStore'
+import type { ServerConnectionSnapshot } from '../serverConnection'
 import { PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 import { PanelGrid } from '../layout/PanelGrid'

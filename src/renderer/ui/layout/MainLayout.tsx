@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
 import type { RobotProxyStatus } from '../robotProxyStatus'
 import { signalLabels, type FieldSignals } from '../connection/fieldSignals'
-import type { ServerConnectionState } from '../serverConnectionStore'
+import type { ServerConnectionState } from '../serverConnection'
 import type { PanelId } from './panelLayoutConfig'
 
 export type MainNavItem = {

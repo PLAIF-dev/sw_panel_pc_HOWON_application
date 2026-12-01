@@ -1,14 +1,14 @@
 import { messages } from '../../../shared/ko-KR'
 import { recipeMapping, type FieldMapping, type ParameterMetadata } from '../connection/fieldSignals'
 import { useEffect, useRef, useState } from 'react'
-import { PanelInput } from '../components/PanelInput'
 import { PanelSection } from '../components/PanelSection'
-import { BooleanToggle, TouchButton } from '../components/TouchButton'
+import { TouchButton } from '../components/TouchButton'
 import { VirtualKeyboard } from '../components/VirtualKeyboard'
 import { connectionError, HttpResponseError, type ParameterValue, type Recipe, type RuntimeParameter } from '../connection/panelApi'
 import type { PanelSession } from '../connection/panelSession'
 import { PanelGrid } from '../layout/PanelGrid'
-import { keyboardValue, numericDraft, parameterDisplay, parameterInput, parameterLabels, parameterRange, validateParameter } from './parameterValue'
+import { ParameterRow } from './ParameterRow'
+import { keyboardValue, numericDraft, parameterInput, validateParameter } from './parameterValue'
 
 type ParameterPanelProps = {
   connected: boolean
@@ -106,20 +106,16 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
         }
       })
       const savedCount = changes.length - rejected.size
-      setFailures(new Map(rejected))
-      setDrafts(new Map(remaining))
       try {
         const latest = await readParameters(recipeId, signal)
         if (signal.aborted) return
-        // A timed-out write may have reached the server. Keep only edits that still differ.
+        // 응답 시간이 초과돼도 서버에 반영됐을 수 있으므로 재조회한 값과 다른 수정만 남긴다.
         for (const parameter of latest) {
           if (remaining.has(parameter.id) && remaining.get(parameter.id) === parameter.value) {
             remaining.delete(parameter.id)
             rejected.delete(parameter.id)
           }
         }
-        setDrafts(new Map(remaining))
-        setFailures(new Map(rejected))
         setLoad({ kind: 'loaded', parameters: latest })
         setNotice(rejected.size
           ? { error: true, message: messages.someParametersFailed(changes.length - rejected.size, rejected.size) }
@@ -128,6 +124,11 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
         if (signal.aborted) return
         setLoad(loadError(error))
         setNotice({ error: true, message: messages.parameterRefreshFailed(savedCount, rejected.size) })
+      } finally {
+        if (!signal.aborted) {
+          setDrafts(remaining)
+          setFailures(rejected)
+        }
       }
     } catch (error) {
       if (!signal.aborted) setNotice({ error: true, message: connectionError(error) })
@@ -152,45 +153,17 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
           {parameters.length > 0 && <div className="parameter-table" aria-busy={saving} inert={saving}>
             <div className="parameter-head"><span>{messages.parameterName}</span><span>{messages.parameterType}</span><span>{messages.currentValue}</span>
               <span>{messages.editedValue}</span><span>{messages.unit}</span><span>{messages.allowedRange}</span><span>{messages.parameterStatus}</span></div>
-            {parameters.map((parameter) => {
-              const { id, kind, name } = parameter
-              const value = drafts.get(id) ?? parameter.value
-              const changed = drafts.has(id) && value !== parameter.value
-              const meta = getMetadata(parameter)
-              const failure = failures.get(id) ?? (changed ? validateParameter(value as ParameterValue, meta) : null)
-              const bool = kind === 'bool' && parameter.writable
-              const keyboard = parameterInput(parameter)
-              const stepper = keyboard?.kind === 'int64'
-              const integer = stepper && /^-?\d+$/.test(String(value)) ? BigInt(String(value)) : null
-              const decrement = integer === null || integer <= -9223372036854775808n ? null : numericDraft(kind, String(integer - 1n))
-              const increment = integer === null || integer >= 9223372036854775807n ? null : numericDraft(kind, String(integer + 1n))
-              return (
-                <div className="parameter-row" key={id}>
-                  <strong>{name}</strong><span className="type-label">{parameterLabels[kind] ?? kind}</span>
-                  <span className="parameter-current">{parameterDisplay(parameter.value)}</span>
-                  <div className="parameter-entry">
-                    {bool ? (
-                      <BooleanToggle value={value === true} label={name} disabled={!editable} onChange={(next) => update(parameter, next)} />
-                    ) : keyboard ? (
-                      <div className={stepper ? 'stepper' : undefined}>
-                        {stepper && <TouchButton aria-label={messages.decreaseParameter(name)} disabled={!editable || decrement === null || !!validateParameter(decrement, meta)}
-                          onClick={() => { if (decrement !== null) update(parameter, decrement); setEditing(null) }}>−</TouchButton>}
-                        <PanelInput label={name} value={parameterDisplay(value)} disabled={!editable}
-                          className={`value-field${editing === id ? ' focus' : ''}`}
-                          expanded={editing === id} onEdit={() => setEditing(id)} />
-                        {stepper && <TouchButton aria-label={messages.increaseParameter(name)} disabled={!editable || increment === null || !!validateParameter(increment, meta)}
-                          onClick={() => { if (increment !== null) update(parameter, increment); setEditing(null) }}>＋</TouchButton>}
-                      </div>
-                    ) : <span className="type-label">—</span>}
-                  </div>
-                  <span>{meta?.unit ?? '—'}</span>
-                  <span>{parameterRange(meta)}</span>
-                  <span className={failure ? 'parameter-error' : changed ? 'change-state changed' : 'change-state'}>
-                    {failure ?? (changed ? messages.changed : bool || keyboard ? messages.unchanged : messages.readOnly)}
-                  </span>
-                </div>
-              )
-            })}
+            {parameters.map((parameter) => (
+              <ParameterRow key={parameter.id}
+                parameter={parameter}
+                meta={getMetadata(parameter)}
+                draft={drafts.get(parameter.id)}
+                failure={failures.get(parameter.id)}
+                editable={editable}
+                editing={editing === parameter.id}
+                onChange={(value) => update(parameter, value)}
+                onEdit={(open) => setEditing(open ? parameter.id : null)} />
+            ))}
           </div>}
           {notice && <p className={notice.error ? 'parameter-error' : 'parameter-notice'} role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
           <div className="parameter-footer">

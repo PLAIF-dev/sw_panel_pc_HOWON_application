@@ -1,6 +1,5 @@
 import { messages } from '../../shared/ko-KR'
 import { unknownFieldSignals, type FieldSignals } from './connection/fieldSignals'
-import { create } from 'zustand'
 import type { ControlMode, Recipe, RecipeCommand, RunState } from './connection/panelApi'
 import type { RobotProxyStatus } from './robotProxyStatus'
 
@@ -56,5 +55,3 @@ export const initialConnection: ServerConnectionSnapshot = {
   appliedSpeed: null,
   restoreSpeed: null,
 }
-
-export const useServerConnectionStore = create<ServerConnectionSnapshot>(() => initialConnection)

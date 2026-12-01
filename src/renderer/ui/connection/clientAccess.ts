@@ -1,4 +1,4 @@
-import type { ClientAccessState } from '../serverConnectionStore'
+import type { ClientAccessState } from '../serverConnection'
 import type { PanelHub } from './panelTransport'
 
 export function createClientAccess(

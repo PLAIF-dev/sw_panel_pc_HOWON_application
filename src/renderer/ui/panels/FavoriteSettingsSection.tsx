@@ -2,7 +2,7 @@ import { messages } from '../../../shared/ko-KR'
 import { useState } from 'react'
 import { maxFavoriteRecipes } from '../recipePreferences'
 import type { Recipe } from '../connection/panelApi'
-import type { ServerConnectionSnapshot } from '../serverConnectionStore'
+import type { ServerConnectionSnapshot } from '../serverConnection'
 import { PanelCard, PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 

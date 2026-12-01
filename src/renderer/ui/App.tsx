@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { KeyboardDialog } from './components/VirtualKeyboard'
 import { connectionError } from './connection/panelApi'
 import type { PanelTransportFactory } from './connection/panelTransport'
+import { isActiveRun } from './connection/recipeCommands'
 import { parseServerAddress, readServerAddress } from './connection/serverAddress'
 import { usePanelSession } from './connection/usePanelSession'
 import { MainLayout } from './layout/MainLayout'
@@ -58,6 +59,7 @@ export default function App({ transport, storagePrefix = '' }: {
   const selected = recipes.find(({ recipeId }) => recipeId === preferences.selected) ?? favorites[0] ?? null
 
   const session = usePanelSession(transport, address, selected?.recipeId ?? null)
+  const selectedRunning = selected !== null && isActiveRun(connection.runs?.get(selected.recipeId))
   useEffect(() => () => probeAbort.current?.abort(), [])
 
   function updatePreferences(next: RecipePreferences) {
@@ -121,7 +123,14 @@ export default function App({ transport, storagePrefix = '' }: {
           selectedRecipe={selected}
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
         />}
-        {tab === 'parameters' && <ParameterPanel key={address?.baseUrl} connected={connected} selectedRecipe={selected?.name} />}
+        {tab === 'parameters' && <ParameterPanel
+          key={JSON.stringify([address?.baseUrl, connected, selected?.recipeId, selectedRunning])}
+          connected={connected}
+          canWrite={connection.access === 'active'}
+          selectedRecipe={selected}
+          readParameters={session.readParameters}
+          saveParameters={session.saveParameters}
+        />}
         {tab === 'statistics' && <StatisticsPanel connected={connected} selectedRecipe={selected?.name} />}
         {tab === 'settings' && <SettingsPanel
           connection={connection}

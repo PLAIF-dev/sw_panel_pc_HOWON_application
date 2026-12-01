@@ -6,6 +6,7 @@ type KeyboardProps = {
   title: string
   input: KeyboardInput
   initialValue: string
+  submitLabel?: string
   onCommit: (value: string) => void
   onCancel: () => void
 }
@@ -13,12 +14,12 @@ type KeyboardProps = {
 const digits = '789456123'.split('')
 const textKeys = '1234567890qwertyuiopasdfghjklzxcvbnm-_.'.split('')
 
-export function VirtualKeyboard({ title, input, initialValue, onCommit, onCancel }: KeyboardProps) {
+export function VirtualKeyboard({ title, input, initialValue, submitLabel = '입력 완료', onCommit, onCancel }: KeyboardProps) {
   const [draft, setDraft] = useState(initialValue)
   const [error, setError] = useState<string | null>(null)
   const [uppercase, setUppercase] = useState(false)
   const numeric = input.kind !== 'text'
-  const canSign = input.kind === 'integer' || input.kind === 'decimal'
+  const canSign = input.kind === 'integer' || input.kind === 'int64' || input.kind === 'decimal'
   const canDot = input.kind === 'ip' || input.kind === 'decimal'
   const keys = numeric ? [...digits, ...(canSign ? ['±'] : []), '0', ...(canDot ? ['.'] : [])] : textKeys
 
@@ -64,7 +65,7 @@ export function VirtualKeyboard({ title, input, initialValue, onCommit, onCancel
       <div className="keypad-bottom">
         <TouchButton onClick={() => update('')}>지우기</TouchButton>
         <TouchButton onClick={onCancel}>취소</TouchButton>
-        <TouchButton type="submit" variant="primary">입력 완료</TouchButton>
+        <TouchButton type="submit" variant="primary">{submitLabel}</TouchButton>
       </div>
     </form>
   )

@@ -37,13 +37,6 @@ type MonitorViewProps = {
   onSelectRecipe: (recipeId: string) => void
 }
 
-function executionStatus(connection: ServerConnectionSnapshot) {
-  if (connection.state !== 'connected') return connection.message
-  if (connection.runtimeError) return connection.runtimeError
-  if (connection.hubState !== 'connected') return connection.hubMessage
-  return null
-}
-
 export function MonitorView({ connection, favorites, selectedRecipe, serverKey, onModeChange, onCommand, onSelectRecipe }: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
   const activeRuns = [...(connection.runs ?? [])].filter(([, state]) => isActiveRun(state))
@@ -78,9 +71,7 @@ export function MonitorView({ connection, favorites, selectedRecipe, serverKey, 
             }}
             pendingCommand={connection.command}
             suggestedSpeed={connection.restoreSpeed?.recipeId === selectedId
-              ? connection.restoreSpeed?.value ?? null : connection.appliedSpeed}
-            appliedSpeed={connection.appliedSpeed}
-            statusMessage={executionStatus(connection)}
+              ? connection.restoreSpeed?.value ?? connection.appliedSpeed : connection.appliedSpeed}
             error={connection.commandError}
             onCommand={onCommand}
           />

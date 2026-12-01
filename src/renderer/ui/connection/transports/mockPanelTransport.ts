@@ -187,6 +187,11 @@ export function createMockPanelTransport(): PanelTransportFactory {
               break
           }
         },
+        async recipeParameters(_recipeId, readSignal) {
+          signal.throwIfAborted()
+          readSignal?.throwIfAborted()
+          return sampleParameters.map((parameter) => ({ ...parameter }))
+        },
         async runtimeParameters(recipeId, readSignal) {
           readSignal?.throwIfAborted()
           checkRunning(recipeId)

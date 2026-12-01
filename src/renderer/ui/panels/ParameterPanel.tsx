@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 import { VirtualKeyboard } from '../components/VirtualKeyboard'
-import { connectionError, HttpResponseError, type ParameterValue, type Recipe, type RuntimeParameter } from '../connection/panelApi'
+import { connectionError, type ParameterValue, type Recipe, type RuntimeParameter } from '../connection/panelApi'
 import type { PanelSession } from '../connection/panelSession'
 import { PanelGrid } from '../layout/PanelGrid'
 import { ParameterRow } from './ParameterRow'
@@ -13,6 +13,7 @@ import { keyboardValue, numericDraft, parameterInput, validateParameter } from '
 type ParameterPanelProps = {
   connected: boolean
   mapping: FieldMapping
+  previewEdits?: boolean
   canWrite: boolean
   selectedRecipe: Recipe | null
   readParameters: PanelSession['readParameters']
@@ -20,16 +21,15 @@ type ParameterPanelProps = {
 }
 
 type LoadState =
-  | { kind: 'loading' | 'idle' }
+  | { kind: 'loading' }
   | { kind: 'loaded'; parameters: RuntimeParameter[] }
   | { kind: 'error'; message: string }
 
 function loadError(error: unknown): LoadState {
-  if (error instanceof HttpResponseError && error.status === 404) return { kind: 'idle' }
   return { kind: 'error', message: connectionError(error) }
 }
 
-export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, readParameters, saveParameters }: ParameterPanelProps) {
+export function ParameterPanel({ connected, mapping, previewEdits = false, canWrite, selectedRecipe, readParameters, saveParameters }: ParameterPanelProps) {
   const recipeId = selectedRecipe?.recipeId
   const metadata = recipeId ? recipeMapping(mapping, recipeId)?.parameters : undefined
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' })
@@ -57,7 +57,8 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
   }, [connected, recipeId, readParameters, reload])
 
   const parameters = load.kind === 'loaded' ? load.parameters : []
-  const editable = connected && canWrite && load.kind === 'loaded' && !saving
+  const hasWritableParameters = parameters.some(({ writable }) => writable)
+  const editable = connected && (previewEdits || canWrite) && hasWritableParameters && !saving
   const changes = parameters.flatMap((parameter) => {
     const draft = drafts.get(parameter.id)
     const supportsEdit = parameter.writable && (parameter.kind === 'bool' || parameterInput(parameter))
@@ -88,7 +89,7 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
 
   async function apply() {
     const signal = lifetime.current?.signal
-    if (!recipeId || !editable || !signal || signal.aborted || applying.current || changes.length === 0 || hasInvalidChanges) return
+    if (previewEdits || !recipeId || !editable || !signal || signal.aborted || applying.current || changes.length === 0 || hasInvalidChanges) return
     applying.current = true
     setSaving(true)
     setEditing(null)
@@ -143,15 +144,14 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
       'parameter-editor': (
         <PanelSection className="parameter-panel" title={messages.runtimeParameters} titleLevel={1}
           titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}
-          description={messages.parameterInstructions}>
+          description={previewEdits ? messages.recipeParametersPreview : messages.parameterInstructions}>
           {!connected && <p className="empty-note">{messages.checkApiInSettings}</p>}
           {connected && !recipeId && <p className="empty-note">{messages.selectRecipeInMonitor}</p>}
           {connected && recipeId && load.kind === 'loading' && <p className="empty-note" role="status">{messages.loadingParameters}</p>}
-          {connected && recipeId && load.kind === 'idle' && <p className="empty-note">{messages.parametersRequireRun}</p>}
           {connected && recipeId && load.kind === 'error' && <p className="empty-note" role="alert">{load.message}</p>}
           {load.kind === 'loaded' && parameters.length === 0 && <p className="empty-note">{messages.emptyParameters}</p>}
           {parameters.length > 0 && <div className="parameter-table" aria-busy={saving} inert={saving}>
-            <div className="parameter-head"><span>{messages.parameterName}</span><span>{messages.parameterType}</span><span>{messages.currentValue}</span>
+            <div className="parameter-head"><span>{messages.parameterName}</span><span>{messages.parameterType}</span><span>{previewEdits ? messages.savedParameterValue : messages.currentValue}</span>
               <span>{messages.editedValue}</span><span>{messages.unit}</span><span>{messages.allowedRange}</span><span>{messages.parameterStatus}</span></div>
             {parameters.map((parameter) => (
               <ParameterRow key={parameter.id}
@@ -167,13 +167,13 @@ export function ParameterPanel({ connected, mapping, canWrite, selectedRecipe, r
           </div>}
           {notice && <p className={notice.error ? 'parameter-error' : 'parameter-notice'} role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
           <div className="parameter-footer">
-            <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>
+            <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && !previewEdits && hasWritableParameters && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>
             <div>
               <TouchButton disabled={!connected || !recipeId || saving || load.kind === 'loading'}
                 onClick={() => { setEditing(null); setLoad({ kind: 'loading' }); setReload((value) => value + 1) }}>{messages.reloadParameters}</TouchButton>
               <TouchButton disabled={drafts.size === 0 || saving}
                 onClick={() => { setDrafts(new Map()); setFailures(new Map()); setEditing(null); setNotice(null) }}>{messages.cancel}</TouchButton>
-              <TouchButton variant="primary" disabled={!editable || changes.length === 0 || hasInvalidChanges} busy={saving}
+              <TouchButton variant="primary" disabled={previewEdits || !editable || changes.length === 0 || hasInvalidChanges} busy={saving}
                 onClick={() => { void apply() }}>{saving ? messages.applying : messages.apply}</TouchButton>
             </div>
           </div>

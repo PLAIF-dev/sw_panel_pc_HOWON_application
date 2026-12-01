@@ -1,7 +1,6 @@
 import { fieldMapping } from './connection/fieldSignals'
 import { useEffect, useState } from 'react'
 import type { PanelTransportFactory } from './connection/panelTransport'
-import { isActiveRun } from './connection/recipeCommands'
 import { readServerAddress, type ServerAddress } from './connection/serverAddress'
 import { usePanelSession } from './connection/usePanelSession'
 import { useServerSettings } from './connection/useServerSettings'
@@ -33,7 +32,6 @@ export default function App({ transport, storagePrefix = '' }: {
   useEffect(() => {
     session.selectRecipe(selectedId)
   }, [address, selectedId, session, transport])
-  const selectedRunning = selected !== null && isActiveRun(connection.runs?.get(selected.recipeId))
 
   function applyServerAddress(next: ServerAddress) {
     if (address?.baseUrl !== next.baseUrl) setPreferences(readRecipePreferences(storagePrefix, next.baseUrl))
@@ -79,9 +77,10 @@ export default function App({ transport, storagePrefix = '' }: {
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
         />}
         {tab === 'parameters' && <ParameterPanel
-          key={JSON.stringify([address?.baseUrl, connected, selected?.recipeId, selectedRunning])}
+          key={JSON.stringify([address?.baseUrl, connected, selected?.recipeId])}
           connected={connected}
           mapping={transport.fieldMapping ?? fieldMapping}
+          previewEdits
           canWrite={connection.access === 'active'}
           selectedRecipe={selected}
           readParameters={session.readParameters}

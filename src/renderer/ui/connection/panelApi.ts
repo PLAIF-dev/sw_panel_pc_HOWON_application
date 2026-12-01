@@ -37,6 +37,7 @@ export interface PanelApi {
   recipePhases(recipeId: string): Promise<Map<string, string>>
   slaveRegister(signal: SlaveSignal): Promise<number | undefined>
   command(action: RecipeCommand, id: string, clientId: string, globalSpeed?: number): Promise<void>
+  recipeParameters(recipeId: string, signal?: AbortSignal): Promise<RuntimeParameter[]>
   runtimeParameters(recipeId: string, signal?: AbortSignal): Promise<RuntimeParameter[]>
   saveParameter(recipeId: string, change: ParameterChange, clientId: string): Promise<void>
   proxyStatus(): Promise<RobotProxyStatus>

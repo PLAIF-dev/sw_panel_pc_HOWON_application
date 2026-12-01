@@ -266,7 +266,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .favorite-slot.empty { gap: 8px; }
 .speed-settings {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 1.8fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 1.8fr);
   align-items: center;
   gap: 12px;
   margin-top: 12px;
@@ -276,11 +276,11 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
   background: #f6f8fb;
 }
 .speed-settings > label { font-size: 22px; font-weight: 700; }
-.speed-settings > span { display: grid; justify-items: end; color: var(--muted); }
-.speed-settings strong { color: var(--ink); font-size: 22px; }
 .speed-input { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 8px; }
 .speed-input .touch-button { min-height: 72px; padding: 0; font-size: 26px; }
-.speed-input input { width: 100%; min-width: 0; min-height: 72px; border: 2px solid var(--button-border); border-radius: 8px; font: inherit; font-size: 30px; text-align: center; }
+.speed-value { position: relative; min-width: 0; }
+.speed-value > span { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.speed-input input { padding-inline: 4px 24px; width: 100%; min-width: 0; min-height: 72px; border: 2px solid var(--button-border); border-radius: 8px; font: inherit; font-size: 30px; text-align: center; }
 .speed-input input[aria-invalid="true"] { border-color: #a33b32; }
 .parameter-row > span { overflow-wrap: anywhere; }
 .server-settings, .keypad-panel { overflow-y: auto; }

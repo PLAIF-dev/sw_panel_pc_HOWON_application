@@ -14,10 +14,12 @@ function parseControlMode(data: { mode?: unknown } | null): ControlMode {
   return data.mode
 }
 
+const PROXY_STATUS_ORIGIN = 'http://192.168.7.146:50051'
+
 export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelApi {
-  async function request(path: string, options: NonNullable<Parameters<typeof fetch>[1]> = {}, timeout = 5000) {
+  async function request(path: string, options: NonNullable<Parameters<typeof fetch>[1]> = {}, timeout = 5000, origin = baseUrl) {
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(timeout), ...(options.signal ? [options.signal] : [])])
-    const response = await fetch(`${baseUrl}/api${path}`, {
+    const response = await fetch(`${origin}/api${path}`, {
       ...options,
       signal: requestSignal,
       headers: { Accept: 'application/json', ...options.headers },
@@ -32,8 +34,8 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     return response
   }
 
-  async function get<T>(path: string): Promise<T> {
-    return (await request(path)).json() as Promise<T>
+  async function get<T>(path: string, origin?: string): Promise<T> {
+    return (await request(path, undefined, undefined, origin)).json() as Promise<T>
   }
 
   function send(
@@ -46,6 +48,15 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     const headers: Record<string, string> = { [CLIENT_ID_HEADER]: clientId }
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     return request(path, { method, headers, body: JSON.stringify(body) }, timeout)
+  }
+
+  async function readParameterJson(response: Response): Promise<unknown> {
+    return JSON.parse(await response.text(), (key: string, value: unknown, context?: { source?: string }) => {
+      // JavaScript 숫자로 정확히 표현할 수 없는 서버의 Int64 값은 문자열로 보존한다.
+      if ((key === 'value' || key === 'defaultValue') && typeof value === 'number' && Number.isInteger(value) &&
+        !Number.isSafeInteger(value) && context?.source && /^-?\d+$/.test(context.source)) return context.source
+      return value
+    })
   }
 
   return {
@@ -109,14 +120,34 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       const body = globalSpeed === undefined ? undefined : { globalSpeed }
       await send(path, 'POST', clientId, body, command === 'stop' ? STOP_TIMEOUT_MS : WRITE_TIMEOUT_MS)
     },
+    async recipeParameters(id, readSignal) {
+      const response = await request(`/recipes/${encodeURIComponent(id)}`, { signal: readSignal })
+      const data = await readParameterJson(response) as {
+        recipeId?: string
+        dynamicParams?: {
+          id: string
+          kind: string
+          name: string | null
+          readOnly?: boolean
+          runtimeEditable?: boolean
+          value?: unknown
+          defaultValue?: unknown
+        }[]
+      }
+      if (data?.recipeId !== id || !Array.isArray(data.dynamicParams) || data.dynamicParams.some((parameter) =>
+        typeof parameter?.id !== 'string' || typeof parameter.kind !== 'string' ||
+        (parameter.name !== null && typeof parameter.name !== 'string'))) {
+        throw new Error(messages.invalidRecipeParameters)
+      }
+      return data.dynamicParams
+        .filter(({ runtimeEditable }) => runtimeEditable === true)
+        .map(({ id, name, kind, value, defaultValue, readOnly }) => ({
+          id, name: name || id, kind, value: value ?? defaultValue, writable: readOnly !== true,
+        }))
+    },
     async runtimeParameters(id: string, readSignal?: AbortSignal) {
       const response = await request(`/runtime-parameters/${encodeURIComponent(id)}`, { signal: readSignal })
-      const data = JSON.parse(await response.text(), (key: string, value: unknown, context?: { source?: string }) => {
-        // JavaScript 숫자로 정확히 표현할 수 없는 서버의 Int64 값은 문자열로 보존한다.
-        if (key === 'value' && typeof value === 'number' && Number.isInteger(value) &&
-          !Number.isSafeInteger(value) && context?.source && /^-?\d+$/.test(context.source)) return context.source
-        return value
-      }) as { recipeId: string; parameters: RuntimeParameter[] }
+      const data = await readParameterJson(response) as { recipeId: string; parameters: RuntimeParameter[] }
       if (data?.recipeId !== id || !Array.isArray(data.parameters) || data.parameters.some((parameter) =>
         typeof parameter?.id !== 'string' || typeof parameter.name !== 'string' || typeof parameter.kind !== 'string' ||
         typeof parameter.writable !== 'boolean')) {
@@ -135,7 +166,7 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       })
     },
     async proxyStatus(): Promise<RobotProxyStatus> {
-      const data = await get<{ connected?: boolean; state?: string }>('/proxy/robot-state-stream/status')
+      const data = await get<{ connected?: boolean; state?: string }>('/proxy/robot-state-stream/status', PROXY_STATUS_ORIGIN)
       if (typeof data?.connected !== 'boolean') throw new Error(messages.invalidProxyResponse)
       if (data.connected) return 'connected'
       switch (data.state) {

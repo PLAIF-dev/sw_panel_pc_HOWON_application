@@ -31,7 +31,7 @@ export type PanelSession = {
   refreshRecipes: () => Promise<void>
   changeControlMode: (mode: ControlMode) => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
-  readParameters: (recipeId: string, signal?: AbortSignal) => ReturnType<PanelApi['runtimeParameters']>
+  readParameters: (recipeId: string, signal?: AbortSignal) => ReturnType<PanelApi['recipeParameters']>
   saveParameters: (recipeId: string, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
   close: () => Promise<void>
 }
@@ -495,7 +495,7 @@ export function createPanelSession(
       await parameterWrite
       if (abort.signal.aborted || !apiConnected) throw new Error(messages.checkApi)
       try {
-        return await api.runtimeParameters(recipeId, signal)
+        return await api.recipeParameters(recipeId, signal)
       } catch (error) {
         checkHttpFailure(error)
         throw error

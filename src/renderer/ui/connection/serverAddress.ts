@@ -11,11 +11,16 @@ export function parseServerAddress(ip: string, port: string): ServerAddress | nu
   return { ip, port: normalizedPort, baseUrl: `http://${ip}:${normalizedPort}` }
 }
 
+const defaultServerInputs = { ip: '192.168.7.146', port: '3001' }
+
 export function readServerInputs(storagePrefix: string) {
-  return {
-    ip: localStorage.getItem(`${storagePrefix}server-ip`) ?? '127.0.0.1',
-    port: localStorage.getItem(`${storagePrefix}server-port`) ?? '3001',
+  const ip = localStorage.getItem(`${storagePrefix}server-ip`)
+  const port = localStorage.getItem(`${storagePrefix}server-port`)
+  const savedWithNewDefault = localStorage.getItem(`${storagePrefix}server-address-v2`) === 'true'
+  if (!savedWithNewDefault && ip === '127.0.0.1' && (port === null || port === '3001')) {
+    return defaultServerInputs
   }
+  return { ip: ip ?? defaultServerInputs.ip, port: port ?? defaultServerInputs.port }
 }
 
 export function readServerAddress(storagePrefix = '') {
@@ -26,4 +31,5 @@ export function readServerAddress(storagePrefix = '') {
 export function writeServerAddress(storagePrefix: string, address: ServerAddress) {
   localStorage.setItem(`${storagePrefix}server-ip`, address.ip)
   localStorage.setItem(`${storagePrefix}server-port`, address.port)
+  localStorage.setItem(`${storagePrefix}server-address-v2`, 'true')
 }

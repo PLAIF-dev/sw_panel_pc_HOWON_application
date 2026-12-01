@@ -18,20 +18,18 @@ type RecipeExecutionCardProps = {
   blockedReasons: Record<RecipeCommand, string | null>
   pendingCommand: RecipeCommand | null
   suggestedSpeed: number | null
-  appliedSpeed: number | null
-  statusMessage: string | null
   error: string | null
   onCommand: (action: RecipeCommand, recipeId: string, speed?: number) => void
 }
 
 export function RecipeExecutionCard({
-  selectedId, runLabel, phaseName, blockedReasons, pendingCommand, suggestedSpeed, appliedSpeed, statusMessage, error, onCommand,
+  selectedId, runLabel, phaseName, blockedReasons, pendingCommand, suggestedSpeed, error, onCommand,
 }: RecipeExecutionCardProps) {
   const speedId = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const [speedError, setSpeedError] = useState(false)
   const editableSpeed = !pendingCommand && (blockedReasons.run === null || blockedReasons.resume === null)
-  const speed = draft ?? (suggestedSpeed !== null && suggestedSpeed >= 0.01 ? String(Math.round(suggestedSpeed * 100)) : '')
+  const speed = draft ?? (suggestedSpeed !== null ? String(Math.round(suggestedSpeed * 100)) : '')
   const validSpeed = /^\d{1,3}$/.test(speed) && Number(speed) >= 1 && Number(speed) <= 100
   const allBlocked = Object.values(blockedReasons).every((reason) => reason !== null)
   const overlay = allBlocked && !pendingCommand
@@ -46,6 +44,7 @@ export function RecipeExecutionCard({
     }
     setSpeedError(false)
     onCommand(action, selectedId, needsSpeed ? Number(speed) / 100 : undefined)
+    if (needsSpeed) setDraft(null)
   }
 
   function setSpeed(value: string) {
@@ -67,24 +66,26 @@ export function RecipeExecutionCard({
           ))}
         </div>
         <div className="speed-settings">
-          <label htmlFor={speedId}>{messages.targetSpeedPercent}</label>
+          <label htmlFor={speedId}>{messages.speedSettings}</label>
           <div className="speed-input">
             <TouchButton aria-label={messages.decreaseSpeed} disabled={!editableSpeed || Number(speed) <= 1}
               onClick={() => setSpeed(String(Math.max(1, Number(speed) - 1)))}>−</TouchButton>
-            <input id={speedId} type="text" inputMode="numeric" pattern="[0-9]{1,3}"
-              value={speed} disabled={!editableSpeed} aria-invalid={speedError}
-              onChange={(event) => {
-                const value = event.currentTarget.value
-                if (/^\d{0,3}$/.test(value)) setSpeed(value)
-              }} />
+            <div className="speed-value">
+              <input id={speedId} type="text" inputMode="numeric" pattern="[0-9]{1,3}"
+                value={speed} aria-describedby={`${speedId}-unit`} disabled={!editableSpeed} aria-invalid={speedError}
+                onChange={(event) => {
+                  const value = event.currentTarget.value
+                  if (/^\d{0,3}$/.test(value)) setSpeed(value)
+                }} />
+              <span id={`${speedId}-unit`}>%</span>
+            </div>
             <TouchButton aria-label={messages.increaseSpeed} disabled={!editableSpeed || Number(speed) >= 100}
               onClick={() => setSpeed(String(Math.min(100, Number(speed) + 1)))}>＋</TouchButton>
           </div>
-          <span>{messages.appliedSpeed} <strong>{appliedSpeed === null ? messages.unavailable : messages.percent(appliedSpeed)}</strong></span>
         </div>
-        {(speedError || error || statusMessage) && (
-          <p className="helper-text command-message" role={error || speedError ? 'alert' : 'status'}>
-            {speedError ? messages.invalidRunSpeed : error ?? statusMessage}
+        {(speedError || error) && (
+          <p className="helper-text command-message" role="alert">
+            {speedError ? messages.invalidRunSpeed : error}
           </p>
         )}
       </PanelSection>

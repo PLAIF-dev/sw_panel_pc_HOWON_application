@@ -58,7 +58,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .counter-badge, .recipe-tag { padding: 8px 12px; border: 1px solid #dce8fb; border-radius: 7px; color: var(--blue); background: #f3f7fd; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .mode-panel { padding-bottom: 24px; }
 .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.touch-button { min-width: 0; min-height: 59px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border: 1.5px solid #cbd3dd; border-radius: 9px; background: #fff; color: #2c3948; font-size: 17px; font-weight: 680; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+.touch-button { min-width: 0; min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border: 1.5px solid #cbd3dd; border-radius: 9px; background: #fff; color: #2c3948; font-size: 17px; font-weight: 680; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
 .touch-button:not(:disabled):active, .key-button:active { transform: translateY(1px); }
 .touch-button:not(:disabled):hover { border-color: var(--blue); }
 .touch-button.selected, .touch-button.primary { border-color: var(--blue); background: var(--blue); color: #fff; }

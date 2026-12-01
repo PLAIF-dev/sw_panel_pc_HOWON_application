@@ -51,12 +51,12 @@ export function createPanelSession(
   const subscriptions = new Set<string>()
   const eventRuns = new Map<string, { state: RecipeRunDisplay; revision: number }>()
   let runningSnapshot: ServerConnectionSnapshot['runs'] = null
-  let revision = 0
+  let runEventRevision = 0
   let selected: string | null = null
   let apiConnected = false
   let attempted = false
-  let generation = 0
-  let hubGeneration = 0
+  let runGeneration = 0
+  let runHubGeneration = 0
   let snapshot = initialConnection
   let command: RecipeCommand | null = null
   let speedRevision = 0
@@ -114,7 +114,7 @@ export function createPanelSession(
       const id = event?.recipe?.recipeId
       if (!id || !apiConnected || abort.signal.aborted) return
       const state = toState(event)
-      eventRuns.set(id, { state, revision: ++revision })
+      eventRuns.set(id, { state, revision: ++runEventRevision })
       if (!isActiveRun(state)) {
         phases.remove(id)
         if (snapshot.restoreSpeed?.recipeId === id) report({ restoreSpeed: null })
@@ -124,7 +124,7 @@ export function createPanelSession(
   }
 
   let eventsOnline = false
-  let eventsGeneration = 0
+  let eventStreamGeneration = 0
   let modeRevision = 0
   let releaseEvents: (() => void) | undefined
   let verifying: Promise<void> | undefined
@@ -157,7 +157,7 @@ export function createPanelSession(
   }
 
   function clearRunState() {
-    generation++
+    runGeneration++
     eventRuns.clear()
     runningSnapshot = null
     fieldSignals.setRun(undefined)
@@ -165,7 +165,7 @@ export function createPanelSession(
   }
 
   function hubLost() {
-    hubGeneration++
+    runHubGeneration++
     subscriptions.clear()
     clearRunState()
     report({ subscribedRecipes: new Set() })
@@ -214,7 +214,7 @@ export function createPanelSession(
       onUnavailable() {
         if (!apiConnected || abort.signal.aborted || !eventsOnline) return
         eventsOnline = false
-        eventsGeneration++
+        eventStreamGeneration++
         clearRunState()
         report({ mode: null })
         void verifyApi()
@@ -231,13 +231,13 @@ export function createPanelSession(
       },
       onRunStarted(recipeId) {
         if (!eventsOnline || abort.signal.aborted) return
-        // A new execution may reuse the ID of a recipe whose previous run has ended.
+        // 같은 레시피를 다시 실행하면 이전 실행과 레시피 ID가 같다.
         const prior = recipeId ? eventRuns.get(recipeId) : undefined
         if (recipeId && prior && !isActiveRun(prior.state)) eventRuns.delete(recipeId)
-        generation++
+        runGeneration++
         runningSnapshot = null
         fieldSignals.setRun(undefined)
-        // Keep start controls locked until the authoritative running list is read.
+        // 서버의 실행 목록을 다시 읽을 때까지 시작 버튼을 잠근다.
         report({ runs: null })
         void syncRuns()
       },
@@ -246,9 +246,9 @@ export function createPanelSession(
 
   async function readMode() {
     if (!eventsOnline || abort.signal.aborted) return
-    const epoch = eventsGeneration
+    const epoch = eventStreamGeneration
     const atRequest = modeRevision
-    const isCurrent = () => eventsOnline && !abort.signal.aborted && epoch === eventsGeneration && atRequest === modeRevision
+    const isCurrent = () => eventsOnline && !abort.signal.aborted && epoch === eventStreamGeneration && atRequest === modeRevision
     try {
       const mode = await api.controlMode()
       if (!isCurrent()) return
@@ -269,10 +269,10 @@ export function createPanelSession(
   }
 
   async function readRuns() {
-    const epoch = generation
-    const subscriptionGeneration = hubGeneration
-    const isCurrent = () => canSyncRuns() && epoch === generation
-    const atRequest = revision
+    const epoch = runGeneration
+    const subscriptionGeneration = runHubGeneration
+    const isCurrent = () => canSyncRuns() && epoch === runGeneration
+    const atRequest = runEventRevision
     let running: Awaited<ReturnType<PanelApi['running']>>
     try {
       running = await api.running()
@@ -304,8 +304,8 @@ export function createPanelSession(
         if (!isCurrent()) return
         if (subscriptions.has(id)) continue
         await withTimeout(hub.invoke('SubscribeRecipe', id), 5000)
-        // SSE can close without closing the Run Hub. Keep track of its actual memberships.
-        if (hub.state === 'Connected' && subscriptionGeneration === hubGeneration) subscriptions.add(id)
+        // SSE가 닫혀도 Run Hub 연결이 유지될 수 있으므로 실제 구독 목록을 기록한다.
+        if (hub.state === 'Connected' && subscriptionGeneration === runHubGeneration) subscriptions.add(id)
         if (!isCurrent()) return
         runSyncQueued = true
       }
@@ -313,11 +313,20 @@ export function createPanelSession(
         if (!isCurrent()) return
         if (desired.has(id)) continue
         await withTimeout(hub.invoke('UnsubscribeRecipe', id), 5000)
-        if (hub.state === 'Connected' && subscriptionGeneration === hubGeneration) subscriptions.delete(id)
+        if (hub.state === 'Connected' && subscriptionGeneration === runHubGeneration) subscriptions.delete(id)
       }
       if (isCurrent()) report({ subscribedRecipes: new Set(subscriptions) })
     } catch {
-      if (isCurrent()) await hub.stop()
+      if (isCurrent()) {
+        try {
+          await hub.stop()
+        } catch (error) {
+          if (!apiConnected || abort.signal.aborted) return
+          hubLost()
+          report({ hubState: 'disconnected', hubMessage: connectionError(error) })
+          scheduleRecovery()
+        }
+      }
     }
   }
 
@@ -386,7 +395,7 @@ export function createPanelSession(
       connectionGeneration++
       catalogSync = undefined
       eventsOnline = false
-      eventsGeneration++
+      eventStreamGeneration++
       releaseEvents?.()
       releaseEvents = undefined
       hubLost()
@@ -413,14 +422,14 @@ export function createPanelSession(
     async changeControlMode(mode) {
       if (abort.signal.aborted || controlModeBlock(snapshot) || mode === snapshot.mode) return
       const connectionEpoch = connectionGeneration
-      const streamEpoch = eventsGeneration
+      const streamEpoch = eventStreamGeneration
       const previousRevision = modeRevision
       report({ modeChangePending: true, modeChangeError: null })
       let failure: string | null = null
       try {
         const confirmed = await api.setControlMode(mode, access.clientId)
         if (connectionEpoch !== connectionGeneration || abort.signal.aborted) return
-        if (eventsOnline && streamEpoch === eventsGeneration && previousRevision === modeRevision) {
+        if (eventsOnline && streamEpoch === eventStreamGeneration && previousRevision === modeRevision) {
           modeRevision++
           report({ mode: confirmed })
           reportSyncError('mode', null)
@@ -457,7 +466,7 @@ export function createPanelSession(
         if (!stillAllowed()) throw new Error(messages.commandContextChanged)
         if (action === 'run' && typeof speed === 'number') {
           await api.setGlobalSpeed(speed, access.clientId)
-          // Refresh authoritative run and mode state after the separate speed write.
+          // 속도 변경을 완료한 뒤 서버의 실행 상태와 제어 모드를 다시 확인한다.
           await Promise.all([readMode(), syncRuns()])
           if (!stillAllowed()) throw new Error(messages.commandContextChanged)
         }
@@ -474,9 +483,12 @@ export function createPanelSession(
         if (error instanceof HttpResponseError && error.status === 409) void readMode()
         if (error instanceof HttpResponseError && error.status === 404) void refreshRecipes()
       } finally {
-        await Promise.all([syncRuns(), snapshot.proxy === 'connected' ? refreshSpeed() : undefined])
-        command = null
-        report({ command: null })
+        try {
+          await Promise.all([syncRuns(), snapshot.proxy === 'connected' ? refreshSpeed() : undefined])
+        } finally {
+          command = null
+          report({ command: null })
+        }
       }
     },
     async readParameters(recipeId, signal) {

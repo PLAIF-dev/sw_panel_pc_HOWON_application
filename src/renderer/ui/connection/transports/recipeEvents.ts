@@ -1,5 +1,7 @@
 import type { PanelRecipeEvents } from '../panelTransport'
 
+const RETRY_DELAY_MS = 3000
+
 function eventRecord(event: Event): Record<string, unknown> {
   if (!(event instanceof MessageEvent) || typeof event.data !== 'string') return {}
   try {
@@ -24,8 +26,10 @@ export function createRecipeEvents(baseUrl: string): PanelRecipeEvents {
           if (source !== stream) return
           handlers.onUnavailable()
           if (stream.readyState === EventSource.CLOSED && source === stream) {
+            source = null
             stream.close()
-            retry = setTimeout(connect, 3000)
+            // EventSource는 CONNECTING 상태에서만 자동으로 재연결한다.
+            retry = setTimeout(connect, RETRY_DELAY_MS)
           }
         })
         stream.addEventListener('recipeControlModeChanged', (event) => {

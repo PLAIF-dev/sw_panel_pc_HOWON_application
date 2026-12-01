@@ -5,6 +5,9 @@ import { HttpResponseError, type PanelApi, type ControlMode, type ParameterChang
 const commandPaths: Record<RecipeCommand, string> = {
   run: 'run', pause: 'speed-pause', resume: 'speed-resume', stop: 'speed-stop',
 }
+const CLIENT_ID_HEADER = 'X-Client-Id'
+const WRITE_TIMEOUT_MS = 20_000
+const STOP_TIMEOUT_MS = 75_000
 
 function parseControlMode(data: { mode?: unknown } | null): ControlMode {
   if (data?.mode !== 'manual' && data?.mode !== 'external') throw new Error(messages.unknownControlMode)
@@ -33,6 +36,18 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     return (await request(path)).json() as Promise<T>
   }
 
+  function send(
+    path: string,
+    method: 'POST' | 'PUT',
+    clientId: string,
+    body?: Record<string, unknown>,
+    timeout?: number,
+  ) {
+    const headers: Record<string, string> = { [CLIENT_ID_HEADER]: clientId }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    return request(path, { method, headers, body: JSON.stringify(body) }, timeout)
+  }
+
   return {
     async version() {
       const data = await get<{ version?: string }>('/version')
@@ -50,11 +65,7 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       return parseControlMode(await get<{ mode?: unknown }>('/recipe-control-mode'))
     },
     async setControlMode(mode, clientId) {
-      const response = await request('/recipe-control-mode', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId },
-        body: JSON.stringify({ mode }),
-      })
+      const response = await send('/recipe-control-mode', 'PUT', clientId, { mode })
       return parseControlMode(await response.json())
     },
     async running() {
@@ -74,11 +85,8 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       return data.globalSpeed
     },
     async setGlobalSpeed(globalSpeed, clientId) {
-      const result = await (await request('/mara/global-speed', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId },
-        body: JSON.stringify({ globalSpeed }),
-      })).json() as { success?: boolean; message?: string }
+      const response = await send('/mara/global-speed', 'POST', clientId, { globalSpeed })
+      const result = await response.json() as { success?: boolean; message?: string }
       if (result?.success !== true) throw new Error(result?.message || messages.speedWriteFailed)
     },
     async recipePhases(id) {
@@ -97,18 +105,14 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       return typeof register?.value === 'number' && Number.isInteger(register.value) ? register.value : undefined
     },
     async command(command: RecipeCommand, id: string, clientId: string, globalSpeed?: number) {
-      const headers: Record<string, string> = { 'X-Client-Id': clientId }
-      if (globalSpeed !== undefined) headers['Content-Type'] = 'application/json'
-      await request(`/recipes/${encodeURIComponent(id)}/${commandPaths[command]}`, {
-        method: 'POST',
-        headers,
-        body: globalSpeed === undefined ? undefined : JSON.stringify({ globalSpeed }),
-      }, command === 'stop' ? 75_000 : 20_000)
+      const path = `/recipes/${encodeURIComponent(id)}/${commandPaths[command]}`
+      const body = globalSpeed === undefined ? undefined : { globalSpeed }
+      await send(path, 'POST', clientId, body, command === 'stop' ? STOP_TIMEOUT_MS : WRITE_TIMEOUT_MS)
     },
     async runtimeParameters(id: string, readSignal?: AbortSignal) {
       const response = await request(`/runtime-parameters/${encodeURIComponent(id)}`, { signal: readSignal })
       const data = JSON.parse(await response.text(), (key: string, value: unknown, context?: { source?: string }) => {
-        // The server uses Int64. Preserve integers JavaScript cannot represent exactly.
+        // JavaScript 숫자로 정확히 표현할 수 없는 서버의 Int64 값은 문자열로 보존한다.
         if (key === 'value' && typeof value === 'number' && Number.isInteger(value) &&
           !Number.isSafeInteger(value) && context?.source && /^-?\d+$/.test(context.source)) return context.source
         return value
@@ -121,11 +125,8 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       return data.parameters
     },
     async saveParameter(recipeId: string, { id, value }: ParameterChange, clientId: string) {
-      await request(`/runtime-parameters/${encodeURIComponent(recipeId)}/${encodeURIComponent(id)}/value`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId },
-        body: JSON.stringify({ value }),
-      }, 20_000)
+      const path = `/runtime-parameters/${encodeURIComponent(recipeId)}/${encodeURIComponent(id)}/value`
+      await send(path, 'PUT', clientId, { value }, WRITE_TIMEOUT_MS)
     },
     async leaveClientAccess(clientId) {
       const params = new URLSearchParams({ clientId })

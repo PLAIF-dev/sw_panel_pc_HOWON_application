@@ -1,7 +1,7 @@
 import type { FieldMapping } from './fieldSignals'
 import type { ControlMode, PanelApi } from './panelApi'
 
-// A fresh connection owns its handlers and subscription state for a single panel session.
+// 패널 세션마다 연결을 새로 만들고 이벤트 핸들러와 구독 상태를 따로 관리한다.
 export interface PanelHub {
   readonly state: 'Disconnected' | 'Connecting' | 'Connected' | 'Disconnecting' | 'Reconnecting'
   start(): Promise<void>

@@ -45,7 +45,7 @@ export type ParameterMetadata = { unit?: string; min?: number; max?: number }
 type RecipeMapping = {
   carriageConnection?: ParameterSignal
   robotAlarm?: ParameterSignal
-  // Use a runtime parameter bound to the approved Modbus master register.
+  // 승인된 Modbus 마스터 레지스터에 연결한 런타임 파라미터를 사용한다.
   carriageAlarm?: ParameterSignal
   parameters?: Readonly<Record<string, ParameterMetadata>>
 }
@@ -55,7 +55,7 @@ export type FieldMapping = {
   recipes: Readonly<Record<string, RecipeMapping>>
 }
 
-// Register only IDs, addresses, and value meanings confirmed on the installed controller.
+// 설치된 컨트롤러에서 확인한 ID, 주소, 값의 의미만 등록한다.
 export const fieldMapping: FieldMapping = { recipes: {} }
 
 const mockRecipeMapping: RecipeMapping = {

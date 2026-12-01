@@ -59,7 +59,7 @@ class MockHub implements PanelHub {
     this.events.delete(event)
   }
 
-  // The in-memory hub has no automatic reconnect cycle.
+  // 메모리에서 동작하는 모의 허브는 자동 재연결을 수행하지 않는다.
   onreconnecting() {}
   onreconnected() {}
 

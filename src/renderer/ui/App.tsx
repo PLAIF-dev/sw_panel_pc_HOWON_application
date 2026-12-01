@@ -8,7 +8,7 @@ import { usePanelSession } from './connection/usePanelSession'
 import { MainLayout } from './layout/MainLayout'
 import { gnbItems, type PanelId } from './layout/panelLayoutConfig'
 import { initialConnection, useServerConnectionStore } from './serverConnectionStore'
-import { MonitorPanel } from './panels/MonitorPanel'
+import { MonitorView } from './panels/monitor/MonitorView'
 import { ParameterPanel } from './panels/ParameterPanel'
 import { SettingsPanel } from './panels/SettingsPanel'
 import { StatisticsPanel } from './panels/StatisticsPanel'
@@ -117,10 +117,11 @@ export default function App({ transport, storagePrefix = '' }: {
       }}
     >
       <div className="page-content">
-        {tab === 'monitor' && <MonitorPanel
+        {tab === 'monitor' && <MonitorView
           connection={connection}
           favorites={favorites}
           selectedRecipe={selected}
+          onCommand={(action, id, speed) => { void session.executeCommand(action, id, speed) }}
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
         />}
         {tab === 'parameters' && <ParameterPanel

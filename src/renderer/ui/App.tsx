@@ -122,7 +122,8 @@ export default function App({ transport, storagePrefix = '' }: {
       navItems={gnbItems}
       activeNavItem={tab}
       connectionState={connection.state}
-      serverAddress={address ? `${address.ip}:${address.port}` : ''}
+      proxy={connection.proxy}
+      fieldSignals={connection.fieldSignals}
       onNavigate={(next) => {
         setTab(next)
         if (next === 'settings' && tab !== 'settings') void session.refreshRecipes()

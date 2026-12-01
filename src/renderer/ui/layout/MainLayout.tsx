@@ -1,6 +1,9 @@
+import { messages } from '../../../shared/ko-KR'
 import type { ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
-import type { ServerConnectionState } from '../serverConnectionStore'
+import type { RobotProxyStatus } from '../robotProxyStatus'
+import { signalLabels } from '../connection/fieldSignals'
+import type { FieldSignals, ServerConnectionState } from '../serverConnectionStore'
 import type { PanelId } from './panelLayoutConfig'
 
 export type MainNavItem = {
@@ -13,15 +16,9 @@ type MainLayoutProps = {
   navItems: MainNavItem[]
   activeNavItem: PanelId
   connectionState: ServerConnectionState
-  serverAddress: string
+  proxy: RobotProxyStatus
+  fieldSignals: FieldSignals
   onNavigate: (id: PanelId) => void
-}
-
-const connectionLabels: Record<ServerConnectionState, string> = {
-  disconnected: 'API 연결 끊김',
-  connecting: 'API 미연결 (연결 시도 중)',
-  reconnecting: 'API 미연결 (재연결 시도 중)',
-  connected: 'API 연결됨',
 }
 
 export function MainLayout({
@@ -29,14 +26,21 @@ export function MainLayout({
   navItems,
   activeNavItem,
   connectionState,
-  serverAddress,
+  proxy,
+  fieldSignals,
   onNavigate,
 }: MainLayoutProps) {
+  const statuses = [
+    [messages.serverConnection, proxy, 'connection', proxy === 'connected' ? messages.connected : messages.proxyDisconnected],
+    [messages.robotConnection, 'unknown', 'connection', signalLabels.unknown],
+    [messages.carriageConnection, fieldSignals.carriageConnection, 'connection', signalLabels[fieldSignals.carriageConnection]],
+    [messages.operationState, fieldSignals.operation, 'operation', signalLabels[fieldSignals.operation]],
+  ] as const
   return (
     <div className="main-layout" data-connection-state={connectionState}>
       <header className="topbar">
-        <div className="brand"><img src={panelLogo} alt="PLAiF" /></div>
-        <nav className="main-nav" aria-label="주요 메뉴">
+        <div className="brand"><img src={panelLogo} alt={messages.brandName} /></div>
+        <nav className="main-nav" aria-label={messages.mainNavigation}>
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -49,16 +53,21 @@ export function MainLayout({
             </button>
           ))}
         </nav>
-        <div className={`connection-pill connection-${connectionState}`} role="status">
-          <i className="status-dot" />
-          <span>{connectionLabels[connectionState]}</span>
-          <small>{serverAddress || '서버 미설정'}</small>
-        </div>
+        <ul className="connection-statuses" role="list" aria-label={messages.connectionAndOperation} aria-live="polite">
+          {statuses.map(([label, state, kind, description]) => (
+            <li key={label} data-status={state} data-kind={kind}>
+              <span className="gnb-status-indicator" aria-hidden="true" />
+              {label}
+              <span className="gnb-status-description">
+                {description}
+              </span>
+            </li>
+          ))}
+        </ul>
       </header>
 
       <main className="main-layout-body">{children}</main>
 
-      {/* TODO(alarm-host): Toast와 알림 UI는 요구사항에 따라 Electron main 프로세스로 이관할 수 있다. */}
     </div>
   )
 }

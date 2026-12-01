@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 import type { ComponentPropsWithoutRef } from 'react'
 
 type TouchButtonProps = ComponentPropsWithoutRef<'button'> & {
@@ -46,8 +47,8 @@ export function BooleanToggle({
 }) {
   return (
     <div className="toggle-group" role="group" aria-label={label}>
-      <TouchButton selected={value} disabled={disabled} busy={busy} onClick={() => onChange(true)}>켜기</TouchButton>
-      <TouchButton selected={!value} disabled={disabled} busy={busy} onClick={() => onChange(false)}>끄기</TouchButton>
+      <TouchButton selected={value} disabled={disabled} busy={busy} onClick={() => onChange(true)}>{messages.on}</TouchButton>
+      <TouchButton selected={!value} disabled={disabled} busy={busy} onClick={() => onChange(false)}>{messages.off}</TouchButton>
     </div>
   )
 }

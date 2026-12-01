@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 export function PanelInput({
   id, label, value, placeholder, className = 'server-input', expanded, disabled, onEdit,
 }: {
@@ -15,7 +16,7 @@ export function PanelInput({
       id={id}
       type="button"
       className={className}
-      aria-label={`${label} · ${value || '값 없음'}`}
+      aria-label={`${label} · ${value || messages.noValue}`}
       aria-expanded={expanded}
       disabled={disabled}
       onClick={onEdit}

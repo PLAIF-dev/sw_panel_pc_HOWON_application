@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 export type PanelId = 'monitor' | 'parameters' | 'statistics' | 'settings'
 
 export type PanelBlockId =
@@ -22,10 +23,10 @@ export type PanelLayoutDefinition = {
 }
 
 export const gnbItems: { id: PanelId; label: string }[] = [
-  { id: 'monitor', label: '모니터 및 제어' },
-  { id: 'parameters', label: '파라미터 변경' },
-  { id: 'statistics', label: '통계' },
-  { id: 'settings', label: '설정' },
+  { id: 'monitor', label: messages.monitorTab },
+  { id: 'parameters', label: messages.parametersTab },
+  { id: 'statistics', label: messages.statisticsTab },
+  { id: 'settings', label: messages.settingsTab },
 ]
 
 export const panelLayouts: Record<PanelId, PanelLayoutDefinition> = {

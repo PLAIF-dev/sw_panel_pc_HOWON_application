@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 import { DataTable, type TableColumn } from '../components/DataTable'
 import { PanelSection } from '../components/PanelSection'
 import { PanelGrid } from '../layout/PanelGrid'
@@ -12,12 +13,12 @@ type DailyStatistics = {
 }
 
 const fields: Record<keyof DailyStatistics, string> = {
-  date: '날짜',
-  production: '생산량 (개)',
-  errors: '에러 발생량 (건)',
-  averageSeconds: '평균 사이클 타임 (초)',
-  minSeconds: '최소 사이클 타임 (초)',
-  maxSeconds: '최대 사이클 타임 (초)',
+  date: messages.date,
+  production: messages.productionCount,
+  errors: messages.errorCount,
+  averageSeconds: messages.averageCycleTime,
+  minSeconds: messages.minimumCycleTime,
+  maxSeconds: messages.maximumCycleTime,
 }
 
 const columns: TableColumn<DailyStatistics>[] = (Object.keys(fields) as (keyof DailyStatistics)[]).map((id) => ({
@@ -30,18 +31,18 @@ export function StatisticsPanel({ connected, selectedRecipe }: { connected: bool
   return (
     <PanelGrid panel="statistics" blocks={{
       'statistics-table': (
-        <PanelSection className="statistics-panel" title="일자별 통계" titleLevel={1}
-          description="에러로 종료된 사이클은 생산량과 사이클 타임에서 제외됩니다."
+        <PanelSection className="statistics-panel" title={messages.dailyStatistics} titleLevel={1}
+          description={messages.statisticsExplanation}
         >
           <div className="stats-summary">
-            <div><small>대상 레시피</small><strong>{selectedRecipe ?? '미선택'}</strong></div>
+            <div><small>{messages.statisticsRecipe}</small><strong>{selectedRecipe ?? messages.unselected}</strong></div>
           </div>
           <DataTable
-            label="일자별 통계"
+            label={messages.dailyStatistics}
             columns={columns}
             rows={[]}
             rowKey={(row) => row.date}
-            status={{ kind: 'empty', message: connected ? '통계 집계 API 연동 대기 중입니다.' : '설정에서 서버 연결을 확인해 주세요.' }}
+            status={{ kind: 'empty', message: connected ? messages.statisticsPending : messages.checkApiInSettings }}
           />
         </PanelSection>
       ),

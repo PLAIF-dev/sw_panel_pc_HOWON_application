@@ -1,3 +1,4 @@
+import { messages } from '../shared/ko-KR'
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 
@@ -5,6 +6,7 @@ function createWindow() {
   const rendererUrl = process.env.ELECTRON_RENDERER_URL
   const isDev = Boolean(rendererUrl)
   const window = new BrowserWindow({
+    title: messages.windowTitle,
     ...(isDev
       ? { width: 1280, height: 800 }
       : {

@@ -1,55 +1,100 @@
-import { ConnectionGate } from './ConnectionGate'
+import { useState } from 'react'
+import { PanelInput } from '../components/PanelInput'
+import { PanelSection } from '../components/PanelSection'
+import { BooleanToggle, TouchButton } from '../components/TouchButton'
+import { VirtualKeyboard } from '../components/VirtualKeyboard'
 import { PanelGrid } from '../layout/PanelGrid'
 
-export type Param = { id: string; name: string; type: '불린' | '정수' | '실수'; value: string }
+const sampleParams = [
+  { id: 'bool-a', name: '불린 파라미터 A', kind: 'boolean', value: 'true' },
+  { id: 'bool-b', name: '불린 파라미터 B', kind: 'boolean', value: 'true' },
+  { id: 'int-a', name: '정수 파라미터 A', kind: 'integer', value: '3' },
+  { id: 'int-b', name: '정수 파라미터 B', kind: 'integer', value: '0' },
+  { id: 'float-a', name: '실수 파라미터 A', kind: 'decimal', value: '12.75' },
+  { id: 'float-b', name: '실수 파라미터 B', kind: 'decimal', value: '0.8' },
+] as const
 
-export const initialParams: Param[] = [
-  { id: 'bool-a', name: '불린 파라미터 A', type: '불린', value: '켜기' },
-  { id: 'bool-b', name: '불린 파라미터 B', type: '불린', value: '켜기' },
-  { id: 'int-a', name: '정수 파라미터 A', type: '정수', value: '3' },
-  { id: 'int-b', name: '정수 파라미터 B', type: '정수', value: '0' },
-  { id: 'float-a', name: '실수 파라미터 A', type: '실수', value: '12.75' },
-  { id: 'float-b', name: '실수 파라미터 B', type: '실수', value: '0.8' },
-]
+type SampleParam = (typeof sampleParams)[number]
+const typeLabels = { boolean: '불린', integer: '정수', decimal: '실수' }
+const integerRange = { min: -2147483648, max: 2147483647 }
 
-type ParameterPanelProps = {
-  connected: boolean
-  selectedRecipe: string
-  params: Param[]
-  appliedParams: Param[]
-  changedCount: number
-  keyboardParam: string
-  keyboardValue: string
-  onUpdateParam: (id: string, value: string) => void
-  onChooseKeyboardParam: (id: string, value: string) => void
-  onKeypad: (key: string) => void
-  onCancelChanges: () => void
-  onApplyChanges: () => void
-}
+export function ParameterPanel({ connected, selectedRecipe }: { connected: boolean; selectedRecipe?: string }) {
+  const [values, setValues] = useState<Partial<Record<SampleParam['id'], string>>>({})
+  const [editing, setEditing] = useState<SampleParam | null>(null)
+  const changedCount = sampleParams.filter(({ id, value }) => (values[id] ?? value) !== value).length
 
-export function ParameterPanel(props: ParameterPanelProps) {
-  const { connected, selectedRecipe, params, appliedParams, changedCount, keyboardParam, keyboardValue, onUpdateParam, onChooseKeyboardParam, onKeypad, onCancelChanges, onApplyChanges } = props
+  function update(param: SampleParam, value: string) {
+    setValues((current) => ({ ...current, [param.id]: value }))
+  }
 
   return (
-    <ConnectionGate connected={connected}>
-      <PanelGrid panel="parameters" blocks={{
-        'parameter-editor': <section className="panel parameter-panel">
-          <div className="section-heading"><div><h1>런타임 파라미터</h1></div><span className="recipe-tag">{selectedRecipe}</span></div>
-          <p className="panel-description">레시피 파라미터를 수정하고 적용합니다. 실행 중에도 변경 사항을 적용할 수 있습니다.</p>
+    <PanelGrid panel="parameters" blocks={{
+      'parameter-editor': (
+        <PanelSection className="parameter-panel" title="런타임 파라미터" titleLevel={1}
+          detail={<span className="recipe-tag">미리보기</span>}
+          description={connected ? '아래 예제 값으로 입력을 확인할 수 있습니다. 서버 적용 기능은 연동 대기 중입니다.' : '서버 연결 후 예제 입력을 확인할 수 있습니다.'}
+        >
+          {selectedRecipe && <p className="parameter-recipe">선택 레시피 · {selectedRecipe}</p>}
           <div className="parameter-table">
             <div className="parameter-head"><span>파라미터 이름</span><span>형식</span><span>값</span><span>상태</span></div>
-            {params.map((param, index) => <div className="parameter-row" key={param.id}>
-              <strong>{param.name}</strong><span className="type-label">{param.type}</span>
-              <div className="parameter-value">
-                {param.type === '불린' ? <div className="toggle-group"><button disabled className={param.value === '켜기' ? 'chosen' : ''} onClick={() => onUpdateParam(param.id, '켜기')}>켜기</button><button disabled className={param.value === '끄기' ? 'chosen' : ''} onClick={() => onUpdateParam(param.id, '끄기')}>끄기</button></div> : param.type === '정수' ? <div className="stepper"><button disabled onClick={() => onUpdateParam(param.id, String(Number(param.value) - 1))}>−</button><button disabled className="value-field" onClick={() => onChooseKeyboardParam(param.id, param.value)}>{param.value}</button><button disabled onClick={() => onUpdateParam(param.id, String(Number(param.value) + 1))}>＋</button></div> : <button disabled className={`value-field decimal ${keyboardParam === param.id ? 'focus' : ''}`} onClick={() => onChooseKeyboardParam(param.id, param.value)}>{param.value}</button>}
-              </div>
-              <span className={`change-state ${param.value !== appliedParams[index]?.value ? 'changed' : ''}`}>{param.value !== appliedParams[index]?.value ? '변경됨' : '—'}</span>
-            </div>)}
+            {sampleParams.map((param) => {
+              const value = values[param.id] ?? param.value
+              const changed = value !== param.value
+              return (
+                <div className="parameter-row" key={param.id}>
+                  <strong>{param.name}</strong><span className="type-label">{typeLabels[param.kind]}</span>
+                  <div className={`parameter-value${param.kind === 'integer' ? ' stepper' : ''}`}>
+                    {param.kind === 'integer' && (
+                      <TouchButton aria-label={`${param.name} 줄이기`} disabled={!connected || Number(value) <= integerRange.min}
+                        onClick={() => { update(param, String(Number(value) - 1)); setEditing(null) }}>−</TouchButton>
+                    )}
+                    {param.kind === 'boolean' ? (
+                      <BooleanToggle value={value === 'true'} label={param.name} disabled={!connected}
+                        onChange={(next) => update(param, String(next))}
+                      />
+                    ) : (
+                      <PanelInput
+                        label={param.name}
+                        value={value}
+                        disabled={!connected}
+                        className={`value-field${param.kind === 'decimal' ? ' decimal' : ''}${editing?.id === param.id ? ' focus' : ''}`}
+                        expanded={editing?.id === param.id}
+                        onEdit={() => setEditing(param)}
+                      />
+                    )}
+                    {param.kind === 'integer' && (
+                      <TouchButton aria-label={`${param.name} 늘리기`} disabled={!connected || Number(value) >= integerRange.max}
+                        onClick={() => { update(param, String(Number(value) + 1)); setEditing(null) }}>＋</TouchButton>
+                    )}
+                  </div>
+                  <span className={`change-state${changed ? ' changed' : ''}`}>{changed ? '변경됨' : '—'}</span>
+                </div>
+              )
+            })}
           </div>
-          <div className="parameter-footer"><span>적용 전 변경 <b>{changedCount}개</b><small> · 적용 전까지 반영되지 않음</small></span><div><button className="touch-button" disabled onClick={onCancelChanges}>취소</button><button className="touch-button primary" disabled onClick={onApplyChanges}>적용 <span>→</span></button></div></div>
-        </section>,
-        'parameter-keypad': <aside className="panel keypad-panel"><div className="section-heading"><div><h2>가상 키보드</h2></div><span className="keypad-icon">⌗</span></div><div className="keypad-label">{params.find((param) => param.id === keyboardParam)?.name ?? '숫자 입력'}</div><div className="keypad-display">{keyboardValue || '0'}</div><div className="keypad-grid">{['7','8','9','4','5','6','1','2','3','±','0','.'].map((key) => <button key={key} className="key-button" onClick={() => onKeypad(key)}>{key}</button>)}</div><div className="keypad-bottom"><button className="touch-button" onClick={() => onKeypad('지우기')}>지우기</button><button className="touch-button primary" onClick={() => onKeypad('완료')}>입력 완료</button></div></aside>,
-      }} />
-    </ConnectionGate>
+          <div className="parameter-footer">
+            <span>변경한 예제 값 <b>{changedCount}개</b></span>
+            <div>
+              <TouchButton disabled={!connected || changedCount === 0} onClick={() => { setValues({}); setEditing(null) }}>초기화</TouchButton>
+              <TouchButton variant="primary" disabled>서버 적용</TouchButton>
+            </div>
+          </div>
+        </PanelSection>
+      ),
+      'parameter-keypad': (
+        <PanelSection as="aside" className="keypad-panel" title="가상 키보드">
+          {connected && editing && editing.kind !== 'boolean' ? (
+            <VirtualKeyboard
+              key={editing.id}
+              title={editing.name}
+              input={editing.kind === 'integer' ? { kind: 'integer', ...integerRange } : { kind: 'decimal', decimalPlaces: 6 }}
+              initialValue={values[editing.id] ?? editing.value}
+              onCommit={(value) => { update(editing, value); setEditing(null) }}
+              onCancel={() => setEditing(null)}
+            />
+          ) : <p className="empty-note">정수 또는 실수 항목을 선택하면 키보드가 열립니다.</p>}
+        </PanelSection>
+      ),
+    }} />
   )
 }

@@ -1,0 +1,19 @@
+export type ServerAddress = { ip: string; port: string; baseUrl: string }
+
+export function parseServerAddress(ip: string, port: string): ServerAddress | null {
+  const octets = ip.split('.')
+  if (octets.length !== 4 || !octets.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) {
+    return null
+  }
+  if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) return null
+
+  const normalizedPort = String(Number(port))
+  return { ip, port: normalizedPort, baseUrl: `http://${ip}:${normalizedPort}` }
+}
+
+export function readServerAddress() {
+  return parseServerAddress(
+    localStorage.getItem('server-ip') ?? '127.0.0.1',
+    localStorage.getItem('server-port') ?? '3001',
+  )
+}

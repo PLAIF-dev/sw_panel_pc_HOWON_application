@@ -1,13 +1,33 @@
 import { create } from 'zustand'
+import type { ControlMode, Recipe, RunState } from './connection/panelApi'
 
-export type ServerConnectionState = 'disconnected' | 'connecting' | 'connected'
+export type ServerConnectionState = 'disconnected' | 'connecting' | 'reconnecting' | 'connected'
+export type RecipeRunDisplay = RunState | 'completed' | 'stopped' | 'failed'
 
-type ServerConnectionStore = {
+export type ServerConnectionSnapshot = {
   state: ServerConnectionState
-  setState: (state: ServerConnectionState) => void
+  message: string
+  hubState: ServerConnectionState
+  hubMessage: string
+  proxy: 'unknown' | 'connected' | 'disconnected'
+  mode: ControlMode | null
+  recipes: Recipe[] | null
+  recipesError: string | null
+  runs: ReadonlyMap<string, RecipeRunDisplay> | null
+  runtimeError: string | null
 }
 
-export const useServerConnectionStore = create<ServerConnectionStore>((set) => ({
+export const initialConnection: ServerConnectionSnapshot = {
   state: 'disconnected',
-  setState: (state) => set({ state }),
-}))
+  message: '서버 주소를 확인해 주세요',
+  hubState: 'disconnected',
+  hubMessage: '연결 대기',
+  proxy: 'unknown',
+  mode: null,
+  recipes: null,
+  recipesError: null,
+  runs: null,
+  runtimeError: null,
+}
+
+export const useServerConnectionStore = create<ServerConnectionSnapshot>(() => initialConnection)

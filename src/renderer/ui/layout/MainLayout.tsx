@@ -18,9 +18,10 @@ type MainLayoutProps = {
 }
 
 const connectionLabels: Record<ServerConnectionState, string> = {
-  disconnected: '연결 끊김',
-  connecting: '연결 중',
-  connected: '연결됨',
+  disconnected: 'API 연결 끊김',
+  connecting: 'API 연결 중',
+  reconnecting: 'API 재연결 중',
+  connected: 'API 연결됨',
 }
 
 export function MainLayout({
@@ -48,7 +49,7 @@ export function MainLayout({
             </button>
           ))}
         </nav>
-        <div className={`connection-pill connection-${connectionState}`}>
+        <div className={`connection-pill connection-${connectionState}`} role="status">
           <i className="status-dot" />
           <span>{connectionLabels[connectionState]}</span>
           <small>{serverAddress || '서버 미설정'}</small>
@@ -58,7 +59,6 @@ export function MainLayout({
       <main className="main-layout-body">{children}</main>
 
       {/* TODO(alarm-host): Toast와 알림 UI는 요구사항에 따라 Electron main 프로세스로 이관할 수 있다. */}
-      {/* Connection state is rendered from Zustand; all content outside server settings is gated. */}
     </div>
   )
 }

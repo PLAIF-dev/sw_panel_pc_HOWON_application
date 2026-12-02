@@ -46,16 +46,33 @@
     "globals": "^17.5.0",
     "only-allow": "^1.2.2",
     "prettier": "^3.8.3",
+    "react-devtools": "8.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.0.10"
   },
   "build": {
     "appId": "kr.co.kia.partner.desktop",
     "productName": "Kia Partner",
-    "directories": { "output": "release" },
-    "files": ["out/**/*"],
-    "win": { "target": ["nsis"] },
-    "mac": { "target": ["dmg"] },
-    "linux": { "target": ["AppImage"] }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
   }
 }

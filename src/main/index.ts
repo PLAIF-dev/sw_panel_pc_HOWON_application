@@ -1,6 +1,7 @@
 import { messages } from '../shared/ko-KR'
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import { loadReactDevTools } from './reactDevTools'
 
 function createWindow() {
   const rendererUrl = process.env.ELECTRON_RENDERER_URL
@@ -30,10 +31,16 @@ function createWindow() {
 
   if (rendererUrl) {
     window.webContents.on('before-input-event', (event, input) => {
-      if (input.type !== 'keyDown' || input.key !== 'F11') return
+      if (input.type !== 'keyDown' || !['F11', 'F12'].includes(input.key)) return
 
       event.preventDefault()
-      if (!input.isAutoRepeat) window.setFullScreen(!window.isFullScreen())
+      if (input.isAutoRepeat) return
+
+      if (input.key === 'F12') {
+        window.webContents.toggleDevTools()
+      } else {
+        window.setFullScreen(!window.isFullScreen())
+      }
     })
 
     void window.loadURL(rendererUrl)
@@ -42,7 +49,9 @@ function createWindow() {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) await loadReactDevTools()
+
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

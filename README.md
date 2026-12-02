@@ -17,6 +17,12 @@ pnpm dev
 
 The renderer is React + TypeScript and the desktop shell uses Electron with a context-isolated preload. In 설정, enter the server IPv4 address and port. API 연결 테스트 checks the draft address, and 저장하고 연결 makes it the active target.
 
+## React Developer Tools
+
+Install [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi) in Google Chrome. `pnpm dev` loads the extension from your local Chrome profiles. Press `F12` in the Electron window to open DevTools and select **Components** or **Profiler**. If the tabs are hidden, open the **More tabs** (`»`) menu.
+
+For a custom Chrome profile location, set `REACT_DEVTOOLS_PATH` to the unpacked extension directory containing `manifest.json` before running `pnpm dev`.
+
 ## Mock transport
 
 `pnpm dev` connects to the configured server. Run `VITE_PANEL_TRANSPORT=mock pnpm dev` to use in-memory HTTP and SignalR implementations with separate settings and favorites. In 설정, add 모의 레시피 to favorites, then start it in 모니터 및 제어 to try the runtime parameter editor.

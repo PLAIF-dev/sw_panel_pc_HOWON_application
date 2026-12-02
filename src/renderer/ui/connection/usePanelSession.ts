@@ -55,6 +55,7 @@ export function usePanelSession(
       selectRecipe: (recipeId: string | null) => session.current?.selectRecipe(recipeId),
       refreshRecipes: () => session.current?.refreshRecipes(),
       changeControlMode: (...args: Parameters<PanelSession['changeControlMode']>) => session.current?.changeControlMode(...args),
+      toggleHandGuide: () => session.current?.toggleHandGuide(),
       executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
       readParameters: async (...args: Parameters<PanelSession['readParameters']>) => activeSession().readParameters(...args),
       saveParameters: async (...args: Parameters<PanelSession['saveParameters']>) => activeSession().saveParameters(...args),

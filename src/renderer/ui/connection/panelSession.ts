@@ -5,7 +5,7 @@ import { createRecipePhaseMonitor } from './recipePhaseMonitor'
 import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type ParameterScope, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
-import { canCommand, controlModeBlock, getActiveRuns, isActiveRun } from './recipeCommands'
+import { canCommand, controlModeBlock, getActiveRuns, handGuideUnavailableReason, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
 import { initialConnection, type RecipeRunDisplay, type RuntimeParameterUpdate, type ServerConnectionSnapshot } from '../serverConnection'
@@ -30,6 +30,7 @@ export type PanelSession = {
   selectRecipe: (recipeId: string | null) => void
   refreshRecipes: () => Promise<void>
   changeControlMode: (mode: ControlMode) => Promise<void>
+  toggleHandGuide: () => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
   readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
   saveParameters: (recipeId: string, scope: ParameterScope, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
@@ -58,6 +59,8 @@ export function createPanelSession(
   let runGeneration = 0
   let runHubGeneration = 0
   let snapshot = initialConnection
+  let handGuidePending = false
+  let observeHandGuide: (() => void) | undefined
   let command: RecipeCommand | null = null
   let speedRevision = 0
   let parameterRevision = 0
@@ -78,12 +81,38 @@ export function createPanelSession(
       speedRevision++
       report({ appliedSpeed: null })
     }
-  })
+  }, (robotControl) => report({ robotControl }))
 
   function report(update: Partial<ServerConnectionSnapshot>) {
     if (abort.signal.aborted) return
     snapshot = { ...snapshot, ...update }
     publish(snapshot)
+    observeHandGuide?.()
+  }
+
+  function confirmHandGuide(target: boolean) {
+    return new Promise<void>((resolve, reject) => {
+      const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(3000)])
+      function finish(error?: Error) {
+        signal.removeEventListener('abort', onTimeout)
+        observeHandGuide = undefined
+        if (error) reject(error)
+        else resolve()
+      }
+      function onTimeout() {
+        finish(new Error(messages.handGuideConfirmationTimeout))
+      }
+      observeHandGuide = () => {
+        if (signal.aborted) return onTimeout()
+        if (snapshot.state !== 'connected' || snapshot.proxy !== 'connected') {
+          return finish(new Error(messages.proxyDisconnected))
+        }
+        const { left, right } = snapshot.robotControl
+        if (left === target && right === target) finish()
+      }
+      signal.addEventListener('abort', onTimeout, { once: true })
+      observeHandGuide()
+    })
   }
 
   async function refreshSpeed() {
@@ -450,7 +479,7 @@ export function createPanelSession(
       hubLost()
       modeError = runError = null
       report({
-        ...initialConnection, command, modeChangePending: snapshot.modeChangePending,
+        ...initialConnection, command, handGuidePending, modeChangePending: snapshot.modeChangePending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
       await Promise.allSettled([hub.stop(), access.stop(), robotState.stop()])
@@ -496,6 +525,33 @@ export function createPanelSession(
           modeChangePending: false,
           modeChangeError: connectionEpoch === connectionGeneration ? failure : null,
         })
+      }
+    },
+    async toggleHandGuide() {
+      if (handGuidePending || abort.signal.aborted || handGuideUnavailableReason(snapshot)) return
+      const { left, right } = snapshot.robotControl
+      // 양쪽이 모두 꺼진 상태에서만 켠다. 좌우 상태가 다르면 양쪽을 끈다.
+      const target = left === false && right === false
+      handGuidePending = true
+      report({ handGuidePending, handGuideError: null })
+      let failure: string | null = null
+      try {
+        const results = await Promise.allSettled([
+          api.setHandGuide('left', target, access.clientId),
+          api.setHandGuide('right', target, access.clientId),
+        ])
+        for (const result of results) {
+          if (result.status === 'rejected') {
+            checkHttpFailure(result.reason)
+            failure ??= connectionError(result.reason)
+          }
+        }
+        if (!failure) await confirmHandGuide(target)
+      } catch (error) {
+        failure = connectionError(error)
+      } finally {
+        handGuidePending = false
+        report({ handGuidePending, handGuideError: failure })
       }
     },
     async executeCommand(action, recipeId, requestedSpeed) {

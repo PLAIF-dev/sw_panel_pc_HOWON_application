@@ -1,6 +1,6 @@
 import { messages } from '../../../../shared/ko-KR'
 import type { RecipeCommand } from '../../connection/panelApi'
-import { controlModeBlock, getActiveRuns, recipeCommandBlock } from '../../connection/recipeCommands'
+import { controlModeBlock, recipeCommandBlock } from '../../connection/recipeCommands'
 import type { ServerConnectionSnapshot } from '../../serverConnection'
 import { recipeExecutionCommands } from './recipeExecutionActions'
 
@@ -21,6 +21,7 @@ const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'prox
   'not-running': messages.requiresRunning,
   'stream-paused': messages.requiresStreamRecovery,
   'not-paused': messages.requiresPaused,
+  'hand-guide-pending': messages.handGuidePending,
   'active-run': messages.anotherRunActive,
 }
 
@@ -57,13 +58,4 @@ export function favoritesNotice(connection: ServerConnectionSnapshot) {
   if (connection.recipesError) return messages.catalogLoadFailed
   if (connection.recipes === null) return messages.catalogLoading
   return messages.registerFavorites
-}
-
-export function manualControlsReason(connection: ServerConnectionSnapshot) {
-  if (connection.state !== 'connected') return messages.apiRequired
-  if (connection.mode === null) return messages.checkingMode
-  if (connection.mode !== 'manual') return messages.manualModeRequired
-  if (connection.runs === null) return messages.checkingRunState
-  if (getActiveRuns(connection.runs).length > 0) return messages.manualControlsRequireIdle
-  return connection.proxy === 'connected' ? messages.manualControlsPending : messages.proxyDisconnected
 }

@@ -112,13 +112,14 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .manual-panel { display: flex; flex-direction: column; }
 .panel-description { margin: 7px 0 0; color: #526174; font-size: 18px; line-height: 1.65; }
 .guided-control { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px; border: 1px solid #e4e8ee; border-radius: 10px; }
-.guided-control b { margin-bottom: 5px; font-size: 18px; }
+.guided-control b { font-size: 18px; }
+.hand-guide-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .guided-control .touch-button { min-width: 245px; min-height: 68px; }
 .arrow { color: var(--blue); font-size: 20px !important; }
-.magnet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-.magnet-card { padding: 15px; border: 1px solid #e4e8ee; border-radius: 10px; }
-.magnet-card > b { display: block; margin-bottom: 11px; color: #5c6877; font-size: 18px; }
-.magnet-card > div { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.magnet-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.magnet-card { display: flex; flex-direction: column; padding: 15px; border: 1px solid #e4e8ee; border-radius: 10px; }
+.magnet-card > b { display: block; margin-bottom: 11px; color: #5c6877; font-size: 20px; }
+.magnet-card > div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .magnet-card .touch-button { min-height: 56px; }
 
 .parameter-panel { display: flex; flex-direction: column; }

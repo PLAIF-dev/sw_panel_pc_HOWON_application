@@ -81,6 +81,8 @@ function createMockServer() {
     run: null as RunningRecipe | null,
     mode: 'manual' as ControlMode,
     globalSpeed: 0.8,
+    handGuide: { left: false, right: false },
+    handGuideListeners: new Set<() => void>(),
     recipeParameters: new Map(recipes.map(({ recipeId }) => [
       recipeId, sampleParameters.map((parameter) => ({ ...parameter })),
     ])),
@@ -233,6 +235,12 @@ export function createMockPanelTransport(): PanelTransportFactory {
             source: { recipeId }, parameterId: change.id, value: change.value,
           })
         },
+        async setHandGuide(robot, enabled) {
+          signal.throwIfAborted()
+          if (server.mode !== 'manual' || server.run) throw new HttpResponseError(409)
+          server.handGuide[robot] = enabled
+          server.handGuideListeners.forEach((listener) => listener())
+        },
         async proxyStatus() {
           signal.throwIfAborted()
           return 'connected'
@@ -255,9 +263,24 @@ export function createMockPanelTransport(): PanelTransportFactory {
           if (method === 'UnsubscribeRecipe') subscriptions.delete(recipeId)
         },
       })
+      function emitRobotState() {
+        robotState.emit('StreamStateResponse', {
+          emergencyStop: false,
+          maraState: 'MARA_STATE_IDLE',
+          robotFlagStates: [
+            { robotType: 'ROBOT_TYPE_LEFT', flagType: 'FLAG_TYPE_HAND_GUIDING', value: server.handGuide.left },
+            { robotType: 'ROBOT_TYPE_RIGHT', flagType: 'FLAG_TYPE_HAND_GUIDING', value: server.handGuide.right },
+          ],
+        })
+      }
       const robotState = new MockHub({
+        stop: () => { server.handGuideListeners.delete(emitRobotState) },
         invoke(method) {
-          if (method === 'Subscribe') robotState.emit('StreamStateResponse', {})
+          if (method === 'Subscribe') {
+            server.handGuideListeners.add(emitRobotState)
+            emitRobotState()
+          }
+          if (method === 'Unsubscribe') server.handGuideListeners.delete(emitRobotState)
         },
       })
       const clientAccess = new MockHub({

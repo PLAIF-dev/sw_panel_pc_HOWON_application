@@ -79,6 +79,7 @@ export default function App({ transport, storagePrefix = '' }: {
           favorites={favorites}
           serverKey={address?.baseUrl}
           selectedRecipe={selected}
+          onToggleHandGuide={() => { void session.toggleHandGuide() }}
           onModeChange={(mode) => { void session.changeControlMode(mode) }}
           onCommand={(action, id, speed) => { void session.executeCommand(action, id, speed) }}
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}

@@ -10,12 +10,26 @@ export type ClientAccessState = 'checking' | 'waiting' | 'active' | 'unavailable
 
 export type RuntimeParameterUpdate = Pick<RuntimeParameter, 'value' | 'trayOffset'> & { revision: number }
 
+export type RobotControlState = {
+  left: boolean | null
+  right: boolean | null
+  emergencyStop: boolean | null
+  controlManagerEnabled: boolean | null
+}
+
+export const unknownRobotControlState: RobotControlState = {
+  left: null, right: null, emergencyStop: null, controlManagerEnabled: null,
+}
+
 export type ServerConnectionSnapshot = {
   state: ServerConnectionState
   message: string
   hubState: ServerConnectionState
   hubMessage: string
   proxy: RobotProxyStatus
+  robotControl: RobotControlState
+  handGuidePending: boolean
+  handGuideError: string | null
   mode: ControlMode | null
   modeChangePending: boolean
   modeChangeError: string | null
@@ -41,6 +55,9 @@ export const initialConnection: ServerConnectionSnapshot = {
   hubState: 'disconnected',
   hubMessage: messages.awaitingConnection,
   proxy: 'unknown',
+  robotControl: unknownRobotControlState,
+  handGuidePending: false,
+  handGuideError: null,
   mode: null,
   modeChangePending: false,
   modeChangeError: null,

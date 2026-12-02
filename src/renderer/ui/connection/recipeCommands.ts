@@ -1,3 +1,4 @@
+import { messages } from '../../../shared/ko-KR'
 import type { RecipeCommand } from './panelApi'
 import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../serverConnection'
 
@@ -29,6 +30,7 @@ export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeI
   if (!connection.subscribedRecipes.has(recipeId)) return 'subscription-pending'
   if (action === 'pause') return run === 'running' ? null : 'not-running'
   if (action === 'resume' && run !== 'paused') return run === 'streamPaused' ? 'stream-paused' : 'not-paused'
+  if (action === 'run' && connection.handGuidePending) return 'hand-guide-pending'
   if (action === 'run' && getActiveRuns(connection.runs).length > 0) return 'active-run'
   return connection.access === 'active' ? null : 'access-inactive'
 }
@@ -40,9 +42,28 @@ export function canCommand(connection: ServerConnectionSnapshot, recipeId: strin
 export function controlModeBlock(connection: ServerConnectionSnapshot) {
   if (connection.state !== 'connected') return 'api-offline'
   if (connection.modeChangePending) return 'mode-changing'
-  if (connection.command) return 'command-in-progress'
+  if (connection.command || connection.handGuidePending) return 'command-in-progress'
   if (connection.mode === null) return 'mode-unknown'
   if (connection.runs === null) return 'run-state-unknown'
   if (getActiveRuns(connection.runs).length > 0) return 'active-run'
   return connection.access === 'active' ? null : 'access-inactive'
+}
+
+export function handGuideUnavailableReason(connection: ServerConnectionSnapshot) {
+  if (connection.state !== 'connected') return messages.apiRequired
+  if (connection.modeChangePending) return messages.modeChangePending
+  if (connection.mode === null) return messages.checkingMode
+  if (connection.mode !== 'manual') return messages.manualModeRequired
+  if (connection.runs === null) return messages.checkingRunState
+  if (getActiveRuns(connection.runs).length > 0) return messages.manualControlsRequireIdle
+  if (connection.command) return messages.anotherCommandPending
+  if (connection.proxy !== 'connected') return messages.proxyDisconnected
+  if (connection.access !== 'active') return messages.checkAccess
+  const { left, right, emergencyStop, controlManagerEnabled } = connection.robotControl
+  if (emergencyStop === true) return messages.handGuideEmergencyStop
+  if (left === null || right === null || emergencyStop === null || controlManagerEnabled === null) {
+    return messages.handGuideAwaitingStatus
+  }
+  if (!controlManagerEnabled) return messages.handGuideControlManagerRequired
+  return null
 }

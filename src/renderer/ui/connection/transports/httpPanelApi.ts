@@ -221,6 +221,11 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
         method: 'POST', keepalive: true, redirect: 'error',
       })
     },
+    async setHandGuide(robotType, flag, clientId) {
+      const response = await send('/mara/robot-flag', 'POST', clientId, { robotType, flagType: 'handGuiding', flag })
+      const result = await response.json() as { success?: boolean; message?: string } | null
+      if (result?.success !== true) throw new Error(result?.message || messages.handGuideFailed)
+    },
     async proxyStatus(): Promise<RobotProxyStatus> {
       const data = await get<{ connected?: boolean; state?: string }>('/proxy/robot-state-stream/status', PROXY_STATUS_ORIGIN)
       if (typeof data?.connected !== 'boolean') throw new Error(messages.invalidProxyResponse)

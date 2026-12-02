@@ -1,11 +1,11 @@
 import { messages } from '../../../../shared/ko-KR'
 import { signalLabels } from '../../connection/fieldSignals'
-import { getActiveRuns } from '../../connection/recipeCommands'
+import { getActiveRuns, handGuideUnavailableReason } from '../../connection/recipeCommands'
 import { PanelSection } from '../../components/PanelSection'
 import type { ControlMode, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
 import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../../serverConnection'
-import { controlModeUnavailableReason, favoritesNotice, manualControlsReason, recipeExecutionBlockedReasons } from './monitorAvailability'
+import { controlModeUnavailableReason, favoritesNotice, recipeExecutionBlockedReasons } from './monitorAvailability'
 import { ControlModeCard } from './sections/ControlMode/ControlModeCard'
 import { FavoriteRecipesCard } from './sections/FavoriteRecipes/FavoriteRecipesCard'
 import { ManualControlsCard } from './sections/ManualControls/ManualControlsCard'
@@ -32,12 +32,13 @@ type MonitorViewProps = {
   favorites: Recipe[]
   selectedRecipe: Recipe | null
   serverKey?: string
+  onToggleHandGuide: () => void
   onModeChange: (mode: ControlMode) => void
   onCommand: (action: RecipeCommand, id: string, speed?: number) => void
   onSelectRecipe: (recipeId: string) => void
 }
 
-export function MonitorView({ connection, favorites, selectedRecipe, serverKey, onModeChange, onCommand, onSelectRecipe }: MonitorViewProps) {
+export function MonitorView({ connection, favorites, selectedRecipe, serverKey, onToggleHandGuide, onModeChange, onCommand, onSelectRecipe }: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
   const { runs } = connection
   const activeRuns = runs === null ? null : getActiveRuns(runs)
@@ -76,7 +77,13 @@ export function MonitorView({ connection, favorites, selectedRecipe, serverKey, 
       'monitor-production': (
         <div className="column-stack right-column">
           <ProductionSummaryCard recipeName={selectedRecipe?.name} />
-          <ManualControlsCard reason={manualControlsReason(connection)} />
+          <ManualControlsCard
+            handGuide={connection.robotControl}
+            reason={handGuideUnavailableReason(connection)}
+            pending={connection.handGuidePending}
+            error={connection.handGuideError}
+            onToggle={onToggleHandGuide}
+          />
           <PanelSection className="alarm-panel" title={messages.alarmsAndInterlocks}>
             <dl className="monitor-signals" aria-live="polite">
               {alarmRows.map(([label, state]) => (

@@ -1,17 +1,20 @@
 import type { PanelHub } from './panelTransport'
 import type { RobotProxyStatus } from '../robotProxyStatus'
+import { unknownRobotControlState, type RobotControlState } from '../serverConnection'
 import { withTimeout } from './withTimeout'
 
 export function createRobotStateMonitor(
   hub: PanelHub,
   readStatus: () => Promise<RobotProxyStatus>,
   onStatus: (status: RobotProxyStatus) => void,
+  onControl: (state: RobotControlState) => void,
 ) {
   let enabled = false
   let subscribed = false
   let generation = 0
   let eventRevision = 0
   let status: RobotProxyStatus = 'unknown'
+  let control = unknownRobotControlState
   let seeding = false
   let retry: ReturnType<typeof setTimeout> | undefined
 
@@ -27,16 +30,47 @@ export function createRobotStateMonitor(
     setStatus(next)
   }
 
+  function clearControl() {
+    if (control === unknownRobotControlState) return
+    control = unknownRobotControlState
+    onControl(control)
+  }
+
   function reset() {
     generation++
     subscribed = false
     seeding = false
+    clearControl()
     setStatus('unknown')
   }
 
-  hub.on('StreamStateResponse', () => noteEvent('connected'))
+  hub.on('StreamStateResponse', (event?: {
+    emergencyStop?: boolean
+    maraState?: string
+    robotFlagStates?: { robotType?: string; flagType?: string; value?: boolean }[]
+  }) => {
+    if (!enabled || hub.state !== 'Connected') return
+    const next = { ...control }
+    if (typeof event?.emergencyStop === 'boolean') next.emergencyStop = event.emergencyStop
+    if (event?.maraState != null) next.controlManagerEnabled = event.maraState === 'MARA_STATE_IDLE'
+    if (Array.isArray(event?.robotFlagStates)) {
+      for (const flag of event.robotFlagStates) {
+        if (flag?.flagType !== 'FLAG_TYPE_HAND_GUIDING' || typeof flag.value !== 'boolean') continue
+        if (flag.robotType === 'ROBOT_TYPE_LEFT') next.left = flag.value
+        if (flag.robotType === 'ROBOT_TYPE_RIGHT') next.right = flag.value
+      }
+    }
+    if (next.left !== control.left || next.right !== control.right ||
+      next.emergencyStop !== control.emergencyStop || next.controlManagerEnabled !== control.controlManagerEnabled) {
+      control = next
+      onControl(control)
+    }
+    noteEvent('connected')
+  })
   hub.on('ProxyConnected', () => noteEvent('connected'))
   hub.on('ProxyDisconnected', (event?: { willReconnect?: boolean }) => {
+    if (!enabled || hub.state !== 'Connected') return
+    clearControl()
     noteEvent(event?.willReconnect === true ? 'connecting' : 'disconnected')
   })
   hub.onreconnecting(reset)

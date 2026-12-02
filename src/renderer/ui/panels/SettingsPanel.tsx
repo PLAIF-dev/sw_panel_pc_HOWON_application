@@ -46,7 +46,7 @@ export function SettingsPanel({
             autoComplete="off" value={port} placeholder={messages.portPlaceholder}
             onChange={(event) => updateInput('port', event.currentTarget.value)} />
           <TouchButton className="save-connect" variant="primary" onClick={save}>{messages.saveAndConnect}</TouchButton>
-          <TouchButton className="save-connect" busy={probe?.kind === 'busy'} onClick={() => { void testConnection() }}>{messages.testConnection}</TouchButton>
+          <TouchButton className="save-connect test-connection" busy={probe?.kind === 'busy'} onClick={() => { void testConnection() }}>{messages.testConnection}</TouchButton>
           {probe && <p className={`probe-message ${probe.kind}`} role={probe.kind === 'error' ? 'alert' : 'status'}>{probe.message}</p>}
         </PanelSection>
       ),

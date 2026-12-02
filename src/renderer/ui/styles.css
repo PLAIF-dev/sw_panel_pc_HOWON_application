@@ -219,6 +219,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .virtual-keyboard .keypad-display { width: 100%; margin-top: 8px; text-align: right; }
 .table-status { padding: 24px; text-align: center; }
 .touch-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+.test-connection > .touch-spinner { order: 1; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .touch-spinner { animation: none; }
@@ -258,9 +259,9 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .connection-statuses [data-kind="connection"]:not([data-status="connected"]) { --status-color: var(--status-negative); }
 .gnb-status-indicator { flex: 0 0 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .gnb-status-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.monitor-signals > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f6f8fa; }
+.monitor-signals > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f6f8fa; }
 .monitor-signals dt { color: var(--muted); font-weight: 600; }
-.monitor-signals dd { margin: 2px 0 0; color: var(--status-color, var(--status-signal-default)); font-weight: 750; }
+.monitor-signals dd { margin: 0; color: var(--status-color, var(--status-signal-default)); font-weight: 750; text-align: end; }
 .monitor-signals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
 .recipe-grid.compact { flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(96px, 1fr)); }
 .recipe-grid.compact .recipe-button { min-height: 96px; justify-content: flex-start; text-align: left; font-size: 22px; }

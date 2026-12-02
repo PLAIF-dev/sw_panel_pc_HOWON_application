@@ -1,5 +1,6 @@
 import { messages } from '../../../../../../shared/ko-KR'
 import { maxFavoriteRecipes } from '../../../../recipePreferences'
+import { FavoriteCountBadge, FavoriteSlotNumber } from '../../../../components/FavoriteRecipeIndicators'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 
@@ -16,7 +17,7 @@ export function FavoriteRecipesCard({ recipes, selectedId, connected, notice, on
 
   return (
     <PanelSection className="favorites-panel" title={messages.favorites}
-      overlay={unavailable ? notice : undefined} detail={<span className="counter-badge">{messages.favoriteCount(recipes.length, maxFavoriteRecipes)}</span>}>
+      overlay={unavailable ? notice : undefined} detail={<FavoriteCountBadge count={recipes.length} />}>
       <div className="recipe-grid compact">
         {Array.from({ length: maxFavoriteRecipes }, (_, slot) => {
           const recipe = recipes[slot]
@@ -24,7 +25,7 @@ export function FavoriteRecipesCard({ recipes, selectedId, connected, notice, on
             <TouchButton key={slot} disabled={!connected || !recipe} className="recipe-button"
               selected={recipe !== undefined && selectedId === recipe.recipeId}
               onClick={() => { if (recipe) onSelect(recipe.recipeId) }}>
-              <b className="favorite-number">{slot + 1}</b>
+              <FavoriteSlotNumber index={slot} as="b" />
               <span className="favorite-name">{recipe?.name ?? messages.emptySlot}</span>
             </TouchButton>
           )

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { maxFavoriteRecipes } from '../recipePreferences'
 import type { Recipe } from '../connection/panelApi'
 import type { ServerConnectionSnapshot } from '../serverConnection'
+import { FavoriteCountBadge, FavoriteSlotNumber } from '../components/FavoriteRecipeIndicators'
 import { PanelCard, PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 
@@ -49,7 +50,7 @@ export function FavoriteSettingsSection({
       className="favorites-settings"
       title={messages.favorites}
       titleLevel={1}
-      titleAccessory={<span className="counter-badge">{messages.favoriteCount(favorites.length, maxFavoriteRecipes)}</span>}
+      titleAccessory={<FavoriteCountBadge count={favorites.length} />}
       detail={(
         <div className="favorite-order-actions">
           {draft ? (
@@ -71,7 +72,7 @@ export function FavoriteSettingsSection({
           const recipe = favorites.find(({ recipeId }) => recipeId === order[index])
           return recipe ? (
             <PanelCard className="favorite-slot filled" key={recipe.recipeId}>
-              <b className="favorite-setting-title"><span className="favorite-number">{index + 1}</span>{recipe.name}</b>
+              <b className="favorite-setting-title"><FavoriteSlotNumber index={index} />{recipe.name}</b>
               {draft ? (
                 <div className="favorite-move-actions" role="group" aria-label={messages.moveRecipe(recipe.name)}>
                   <TouchButton disabled={index === 0} aria-label={messages.moveRecipeForward(recipe.name)}
@@ -84,7 +85,11 @@ export function FavoriteSettingsSection({
                   aria-label={messages.removeRecipe(recipe.name)}>{messages.remove}</button>
               )}
             </PanelCard>
-          ) : <PanelCard className="favorite-slot empty" key={`empty-${index}`}><span className="favorite-number">{index + 1}</span>{messages.emptySlot}</PanelCard>
+          ) : (
+            <PanelCard className="favorite-slot empty" key={`empty-${index}`}>
+              <FavoriteSlotNumber index={index} />{messages.emptySlot}
+            </PanelCard>
+          )
         })}
       </div>
       <div className="section-subhead">

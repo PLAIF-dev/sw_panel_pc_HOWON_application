@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import type { RecipeCommand } from '../../../../connection/panelApi'
+import { CommandError } from '../../CommandError'
 
 const actions = [
   ['run', messages.run, 'primary'],
@@ -83,11 +84,7 @@ export function RecipeExecutionCard({
               onClick={() => setSpeed(String(Math.min(100, Number(speed) + 1)))}>＋</TouchButton>
           </div>
         </div>
-        {(speedError || error) && (
-          <p className="helper-text command-message" role="alert">
-            {speedError ? messages.invalidRunSpeed : error}
-          </p>
-        )}
+        {(speedError || error) && <CommandError message={speedError ? messages.invalidRunSpeed : error} />}
       </PanelSection>
       <span className="run-state" role="status" aria-label={indicatorDescription} title={indicatorDescription}>
         <i aria-hidden="true" /><span>{phaseName ?? runLabel}</span>

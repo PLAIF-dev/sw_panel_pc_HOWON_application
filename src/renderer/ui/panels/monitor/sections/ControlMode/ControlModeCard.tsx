@@ -2,6 +2,7 @@ import { messages } from '../../../../../../shared/ko-KR'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import type { ControlMode } from '../../../../connection/panelApi'
+import { CommandError } from '../../CommandError'
 
 const modes = [
   { id: 'external', label: messages.externalMode },
@@ -25,7 +26,7 @@ export function ControlModeCard({ mode, unavailableReason, error, onChange }: {
           </TouchButton>
         ))}
       </div>
-      {!unavailableReason && error && <p className="helper-text command-message" role="alert">{error}</p>}
+      {!unavailableReason && error && <CommandError message={error} />}
     </PanelSection>
   )
 }

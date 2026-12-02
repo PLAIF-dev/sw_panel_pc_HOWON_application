@@ -4,13 +4,7 @@ import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import type { RecipeCommand } from '../../../../connection/panelApi'
 import { CommandError } from '../../CommandError'
-
-const actions = [
-  ['run', messages.run, 'primary'],
-  ['pause', messages.pause, undefined],
-  ['resume', messages.resume, undefined],
-  ['stop', messages.stop, 'danger-outline'],
-] as const
+import { recipeExecutionActions, recipeExecutionCommands } from '../../recipeExecutionActions'
 
 type RecipeExecutionCardProps = {
   selectedId?: string
@@ -59,12 +53,15 @@ export function RecipeExecutionCard({
     <div className="execution-area">
       <PanelSection className="execution-panel" title={messages.executionControls} overlay={overlay}>
         <div className="run-actions">
-          {actions.map(([action, label, variant]) => (
-            <TouchButton key={action} variant={variant} busy={pendingCommand === action}
-              disabled={blockedReasons[action] !== null} onClick={() => command(action)}>
-              {label}
-            </TouchButton>
-          ))}
+          {recipeExecutionCommands.map((action) => {
+            const { label, variant } = recipeExecutionActions[action]
+            return (
+              <TouchButton key={action} variant={variant} busy={pendingCommand === action}
+                disabled={blockedReasons[action] !== null} onClick={() => command(action)}>
+                {label}
+              </TouchButton>
+            )
+          })}
         </div>
         <div className="speed-settings">
           <label htmlFor={speedId}>{messages.speedSettings}</label>

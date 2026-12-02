@@ -5,7 +5,7 @@ import { PanelSection } from '../../components/PanelSection'
 import type { ControlMode, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
 import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../../serverConnection'
-import { commandUnavailableReason, controlModeUnavailableReason, favoritesNotice, manualControlsReason } from './monitorAvailability'
+import { controlModeUnavailableReason, favoritesNotice, manualControlsReason, recipeExecutionBlockedReasons } from './monitorAvailability'
 import { ControlModeCard } from './sections/ControlMode/ControlModeCard'
 import { FavoriteRecipesCard } from './sections/FavoriteRecipes/FavoriteRecipesCard'
 import { ManualControlsCard } from './sections/ManualControls/ManualControlsCard'
@@ -64,12 +64,7 @@ export function MonitorView({ connection, favorites, selectedRecipe, serverKey, 
             selectedId={selectedId}
             runLabel={runLabel}
             phaseName={phaseName}
-            blockedReasons={{
-              run: commandUnavailableReason(connection, selectedId, 'run'),
-              pause: commandUnavailableReason(connection, selectedId, 'pause'),
-              resume: commandUnavailableReason(connection, selectedId, 'resume'),
-              stop: commandUnavailableReason(connection, selectedId, 'stop'),
-            }}
+            blockedReasons={recipeExecutionBlockedReasons(connection, selectedId)}
             pendingCommand={connection.command}
             suggestedSpeed={connection.restoreSpeed?.recipeId === selectedId
               ? connection.restoreSpeed?.value ?? connection.appliedSpeed : connection.appliedSpeed}

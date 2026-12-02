@@ -2,6 +2,7 @@ import { messages } from '../../../../shared/ko-KR'
 import type { RecipeCommand } from '../../connection/panelApi'
 import { controlModeBlock, getActiveRuns, recipeCommandBlock } from '../../connection/recipeCommands'
 import type { ServerConnectionSnapshot } from '../../serverConnection'
+import { recipeExecutionCommands } from './recipeExecutionActions'
 
 type CommandBlock = NonNullable<ReturnType<typeof recipeCommandBlock>>
 
@@ -23,7 +24,7 @@ const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'prox
   'active-run': messages.anotherRunActive,
 }
 
-export function commandUnavailableReason(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
+function commandUnavailableReason(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
   if (connection.command) return connection.command === action ? messages.processing : messages.anotherCommandPending
   const block = recipeCommandBlock(connection, recipeId, action)
   if (block === null) return null
@@ -34,6 +35,12 @@ export function commandUnavailableReason(connection: ServerConnectionSnapshot, r
     return connection.accessPosition ? messages.accessQueuePosition(connection.accessPosition) : messages.accessQueued
   }
   return connection.access === 'unavailable' ? messages.checkAccess : messages.checkingAccess
+}
+
+export function recipeExecutionBlockedReasons(connection: ServerConnectionSnapshot, recipeId: string | undefined) {
+  return Object.fromEntries(recipeExecutionCommands.map((command) => [
+    command, commandUnavailableReason(connection, recipeId, command),
+  ])) as Record<RecipeCommand, string | null>
 }
 
 export function controlModeUnavailableReason(connection: ServerConnectionSnapshot) {

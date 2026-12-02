@@ -17,6 +17,12 @@
   --panel: #fff;
   --red: #c4484c;
   --green: #318769;
+  --status-positive: #23733b;
+  --status-negative: #a33b32;
+  --status-paused: #865619;
+  --status-idle: #365e88;
+  --status-header-default: #626e7d;
+  --status-signal-default: #46566b;
   --shadow: 0 12px 32px rgb(26 42 64 / 4%);
 }
 
@@ -231,7 +237,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 
 .connection-statuses { display: grid; grid-auto-flow: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .connection-statuses > li {
-  --status-color: #626e7d;
+  --status-color: var(--status-header-default);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -243,18 +249,16 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
   font-weight: 750;
   white-space: nowrap;
 }
-.connection-statuses :is([data-status="connected"], [data-status="normal"], [data-status="running"]) { --status-color: #23733b; }
-.connection-statuses :is([data-status="disconnected"], [data-status="emergency"]) { --status-color: #a33b32; }
-.connection-statuses [data-status="paused"] { --status-color: #865619; }
-.connection-statuses [data-status="idle"] { --status-color: #365e88; }
-.connection-statuses [data-kind="connection"]:not([data-status="connected"]) { --status-color: #a33b32; }
+:is(.connection-statuses, .monitor-signals) > :is([data-status="connected"], [data-status="normal"], [data-status="running"]) { --status-color: var(--status-positive); }
+:is(.connection-statuses, .monitor-signals) > :is([data-status="disconnected"], [data-status="emergency"]) { --status-color: var(--status-negative); }
+.connection-statuses [data-status="paused"] { --status-color: var(--status-paused); }
+.connection-statuses [data-status="idle"] { --status-color: var(--status-idle); }
+.connection-statuses [data-kind="connection"]:not([data-status="connected"]) { --status-color: var(--status-negative); }
 .gnb-status-indicator { flex: 0 0 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .gnb-status-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .monitor-signals > div { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f6f8fa; }
 .monitor-signals dt { color: var(--muted); font-weight: 600; }
-.monitor-signals dd { margin: 2px 0 0; color: #46566b; font-weight: 750; }
-.monitor-signals :is([data-status="connected"], [data-status="normal"], [data-status="running"]) dd { color: #23733b; }
-.monitor-signals :is([data-status="disconnected"], [data-status="emergency"]) dd { color: #a33b32; }
+.monitor-signals dd { margin: 2px 0 0; color: var(--status-color, var(--status-signal-default)); font-weight: 750; }
 .monitor-signals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
 .recipe-grid.compact { flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(96px, 1fr)); }
 .recipe-grid.compact .recipe-button { min-height: 96px; justify-content: flex-start; text-align: left; font-size: 22px; }

@@ -14,7 +14,7 @@ function parseControlMode(data: { mode?: unknown } | null): ControlMode {
   return data.mode
 }
 
-const PROXY_STATUS_ORIGIN = 'http://192.168.7.146:50051'
+const PROXY_STATUS_ORIGIN = 'http://192.168.7.146:3001'
 
 type RecipeParameter = {
   id: string

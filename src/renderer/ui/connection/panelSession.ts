@@ -5,7 +5,7 @@ import { createRecipePhaseMonitor } from './recipePhaseMonitor'
 import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
-import { canCommand, controlModeBlock, isActiveRun } from './recipeCommands'
+import { canCommand, controlModeBlock, getActiveRuns, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
 import { initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnection'
@@ -104,7 +104,7 @@ export function createPanelSession(
     if (!eventsOnline || !runningSnapshot) return
     const runs = new Map(runningSnapshot)
     for (const [id, { state }] of eventRuns) runs.set(id, state)
-    const active = [...runs].filter(([, state]) => isActiveRun(state))
+    const active = getActiveRuns(runs)
     fieldSignals.setRun(active.length === 0 ? null : active.length === 1 ? active[0][0] : undefined)
     report({ runs })
   }

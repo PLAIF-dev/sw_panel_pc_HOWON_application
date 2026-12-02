@@ -5,6 +5,10 @@ export function isActiveRun(state: RecipeRunDisplay | undefined) {
   return state !== undefined && state !== 'completed' && state !== 'stopped' && state !== 'failed'
 }
 
+export function getActiveRuns(runs: ReadonlyMap<string, RecipeRunDisplay>) {
+  return [...runs].filter(([, state]) => isActiveRun(state))
+}
+
 export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeId: string | undefined, action: RecipeCommand) {
   if (connection.state !== 'connected') return 'api-offline'
   if (connection.modeChangePending && action !== 'stop') return 'mode-changing'
@@ -25,7 +29,7 @@ export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeI
   if (!connection.subscribedRecipes.has(recipeId)) return 'subscription-pending'
   if (action === 'pause') return run === 'running' ? null : 'not-running'
   if (action === 'resume' && run !== 'paused') return run === 'streamPaused' ? 'stream-paused' : 'not-paused'
-  if (action === 'run' && [...connection.runs.values()].some(isActiveRun)) return 'active-run'
+  if (action === 'run' && getActiveRuns(connection.runs).length > 0) return 'active-run'
   return connection.access === 'active' ? null : 'access-inactive'
 }
 
@@ -39,6 +43,6 @@ export function controlModeBlock(connection: ServerConnectionSnapshot) {
   if (connection.command) return 'command-in-progress'
   if (connection.mode === null) return 'mode-unknown'
   if (connection.runs === null) return 'run-state-unknown'
-  if ([...connection.runs.values()].some(isActiveRun)) return 'active-run'
+  if (getActiveRuns(connection.runs).length > 0) return 'active-run'
   return connection.access === 'active' ? null : 'access-inactive'
 }

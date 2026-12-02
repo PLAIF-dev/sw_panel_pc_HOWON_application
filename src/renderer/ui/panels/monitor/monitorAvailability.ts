@@ -1,6 +1,6 @@
 import { messages } from '../../../../shared/ko-KR'
 import type { RecipeCommand } from '../../connection/panelApi'
-import { controlModeBlock, isActiveRun, recipeCommandBlock } from '../../connection/recipeCommands'
+import { controlModeBlock, getActiveRuns, recipeCommandBlock } from '../../connection/recipeCommands'
 import type { ServerConnectionSnapshot } from '../../serverConnection'
 
 type CommandBlock = NonNullable<ReturnType<typeof recipeCommandBlock>>
@@ -57,6 +57,6 @@ export function manualControlsReason(connection: ServerConnectionSnapshot) {
   if (connection.mode === null) return messages.checkingMode
   if (connection.mode !== 'manual') return messages.manualModeRequired
   if (connection.runs === null) return messages.checkingRunState
-  if ([...connection.runs.values()].some(isActiveRun)) return messages.manualControlsRequireIdle
+  if (getActiveRuns(connection.runs).length > 0) return messages.manualControlsRequireIdle
   return connection.proxy === 'connected' ? messages.manualControlsPending : messages.proxyDisconnected
 }

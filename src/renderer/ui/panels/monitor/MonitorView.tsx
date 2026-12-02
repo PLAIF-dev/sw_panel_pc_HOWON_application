@@ -1,6 +1,6 @@
 import { messages } from '../../../../shared/ko-KR'
 import { signalLabels } from '../../connection/fieldSignals'
-import { isActiveRun } from '../../connection/recipeCommands'
+import { getActiveRuns } from '../../connection/recipeCommands'
 import { PanelSection } from '../../components/PanelSection'
 import type { ControlMode, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
@@ -39,10 +39,11 @@ type MonitorViewProps = {
 
 export function MonitorView({ connection, favorites, selectedRecipe, serverKey, onModeChange, onCommand, onSelectRecipe }: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
-  const activeRuns = [...(connection.runs ?? [])].filter(([, state]) => isActiveRun(state))
-  const activeRun = activeRuns.length === 1 ? activeRuns[0] : undefined
-  const run = activeRun?.[1] ?? (selectedId ? connection.runs?.get(selectedId) : undefined)
-  const runLabel = !connection.runs ? messages.awaitingStatus
+  const { runs } = connection
+  const activeRuns = runs === null ? null : getActiveRuns(runs)
+  const activeRun = activeRuns?.length === 1 ? activeRuns[0] : undefined
+  const run = activeRun?.[1] ?? (selectedId ? runs?.get(selectedId) : undefined)
+  const runLabel = runs === null ? messages.awaitingStatus
     : run ? runLabels[run] ?? messages.unknownRunStatus : selectedId ? messages.idle : messages.noRecipeSelected
   const phaseName = activeRun ? connection.phases.get(activeRun[0]) : undefined
   const alarmRows = [

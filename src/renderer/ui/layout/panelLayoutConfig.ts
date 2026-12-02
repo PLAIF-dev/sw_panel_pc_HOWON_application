@@ -1,4 +1,3 @@
-import { messages } from '../../../shared/ko-KR'
 export type PanelId = 'monitor' | 'parameters' | 'statistics' | 'settings'
 
 export type PanelBlockId =
@@ -21,13 +20,6 @@ export type PanelLayoutDefinition = {
   areas: string[]
   blocks: PanelBlockPlacement[]
 }
-
-export const gnbItems: { id: PanelId; label: string }[] = [
-  { id: 'monitor', label: messages.monitorTab },
-  { id: 'parameters', label: messages.parametersTab },
-  { id: 'statistics', label: messages.statisticsTab },
-  { id: 'settings', label: messages.settingsTab },
-]
 
 export const panelLayouts: Record<PanelId, PanelLayoutDefinition> = {
   monitor: {

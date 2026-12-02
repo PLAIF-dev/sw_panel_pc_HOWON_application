@@ -1,5 +1,6 @@
-import { fieldMapping } from './connection/fieldSignals'
 import { useEffect, useState } from 'react'
+import { messages } from '../../shared/ko-KR'
+import { fieldMapping } from './connection/fieldSignals'
 import type { PanelTransportFactory } from './connection/panelTransport'
 import { readServerAddress, type ServerAddress } from './connection/serverAddress'
 import { usePanelSession } from './connection/usePanelSession'
@@ -8,8 +9,8 @@ import {
   maxFavoriteRecipes, readRecipePreferences, reorderFavorites, resolveRecipePreferences,
   writeRecipePreferences, type RecipePreferences,
 } from './recipePreferences'
-import { MainLayout } from './layout/MainLayout'
-import { gnbItems, type PanelId } from './layout/panelLayoutConfig'
+import { MainLayout, type MainTabItem } from './layout/MainLayout'
+import type { PanelId } from './layout/panelLayoutConfig'
 import { MonitorView } from './panels/monitor/MonitorView'
 import { ParameterPanel } from './panels/ParameterPanel'
 import { SettingsPanel } from './panels/SettingsPanel'
@@ -19,7 +20,7 @@ export default function App({ transport, storagePrefix = '' }: {
   transport: PanelTransportFactory
   storagePrefix?: string
 }) {
-  const [tab, setTab] = useState<PanelId>(gnbItems[0].id)
+  const [activeTab, setActiveTab] = useState<PanelId>('monitor')
   const [address, setAddress] = useState(() => readServerAddress(storagePrefix))
   const [preferences, setPreferences] = useState(() => readRecipePreferences(storagePrefix, address?.baseUrl))
   const serverSettings = useServerSettings(transport, storagePrefix, applyServerAddress)
@@ -54,20 +55,22 @@ export default function App({ transport, storagePrefix = '' }: {
     if (next.length <= maxFavoriteRecipes) updatePreferences({ ...preferences, favorites: next })
   }
 
-  return (
-    <MainLayout
-      navItems={gnbItems}
-      activeNavItem={tab}
-      connectionState={connection.state}
-      proxy={connection.proxy}
-      fieldSignals={connection.fieldSignals}
-      onNavigate={(next) => {
-        setTab(next)
-        if (next === 'settings' && tab !== 'settings') void session.refreshRecipes()
-      }}
-    >
-      <div className="page-content">
-        {tab === 'monitor' && <MonitorView
+  function refreshRecipes() {
+    void session.refreshRecipes()
+  }
+
+  function changeTab(next: PanelId) {
+    if (next === activeTab) return
+    setActiveTab(next)
+    if (next === 'settings') refreshRecipes()
+  }
+
+  const items: MainTabItem[] = [
+    {
+      id: 'monitor',
+      label: messages.monitorTab,
+      content: (
+        <MonitorView
           connection={connection}
           favorites={favorites}
           serverKey={address?.baseUrl}
@@ -75,8 +78,14 @@ export default function App({ transport, storagePrefix = '' }: {
           onModeChange={(mode) => { void session.changeControlMode(mode) }}
           onCommand={(action, id, speed) => { void session.executeCommand(action, id, speed) }}
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
-        />}
-        {tab === 'parameters' && <ParameterPanel
+        />
+      ),
+    },
+    {
+      id: 'parameters',
+      label: messages.parametersTab,
+      content: (
+        <ParameterPanel
           key={JSON.stringify([address?.baseUrl, connected, selected?.recipeId])}
           connected={connected}
           mapping={transport.fieldMapping ?? fieldMapping}
@@ -85,25 +94,40 @@ export default function App({ transport, storagePrefix = '' }: {
           selectedRecipe={selected}
           readParameters={session.readParameters}
           saveParameters={session.saveParameters}
-        />}
-        {tab === 'statistics' && <StatisticsPanel connected={connected} selectedRecipe={selected?.name} />}
-        {tab === 'settings' && <SettingsPanel
+        />
+      ),
+    },
+    {
+      id: 'statistics',
+      label: messages.statisticsTab,
+      content: <StatisticsPanel connected={connected} selectedRecipe={selected?.name} />,
+    },
+    {
+      id: 'settings',
+      label: messages.settingsTab,
+      content: (
+        <SettingsPanel
           key={address?.baseUrl}
           connection={connection}
           favorites={favorites}
           atFavoriteCapacity={preferences.favorites.length >= maxFavoriteRecipes}
-          ip={serverSettings.ip}
-          port={serverSettings.port}
-          probe={serverSettings.probe}
-          onIpChange={(value) => serverSettings.updateInput('ip', value)}
-          onPortChange={(value) => serverSettings.updateInput('port', value)}
-          onRefreshRecipes={() => { void session.refreshRecipes() }}
+          serverSettings={serverSettings}
+          onRefreshRecipes={refreshRecipes}
           onApplyFavoriteOrder={applyFavoriteOrder}
           onToggleFavorite={toggleFavorite}
-          onSaveServer={serverSettings.save}
-          onTestConnection={() => { void serverSettings.testConnection() }}
-        />}
-      </div>
-    </MainLayout>
+        />
+      ),
+    },
+  ]
+
+  return (
+    <MainLayout
+      items={items}
+      activeTab={activeTab}
+      onTabChange={changeTab}
+      connectionState={connection.state}
+      proxy={connection.proxy}
+      fieldSignals={connection.fieldSignals}
+    />
   )
 }

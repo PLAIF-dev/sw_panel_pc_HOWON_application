@@ -6,30 +6,30 @@ import { signalLabels, type FieldSignals } from '../connection/fieldSignals'
 import type { ServerConnectionState } from '../serverConnection'
 import type { PanelId } from './panelLayoutConfig'
 
-export type MainNavItem = {
+export type MainTabItem = {
   id: PanelId
   label: string
+  content: ReactNode
 }
 
 type MainLayoutProps = {
-  children: ReactNode
-  navItems: MainNavItem[]
-  activeNavItem: PanelId
+  items: readonly MainTabItem[]
+  activeTab: PanelId
   connectionState: ServerConnectionState
   proxy: RobotProxyStatus
   fieldSignals: FieldSignals
-  onNavigate: (id: PanelId) => void
+  onTabChange: (id: PanelId) => void
 }
 
 export function MainLayout({
-  children,
-  navItems,
-  activeNavItem,
+  items,
+  activeTab,
   connectionState,
   proxy,
   fieldSignals,
-  onNavigate,
+  onTabChange,
 }: MainLayoutProps) {
+  const activeItem = items.find(({ id }) => id === activeTab)
   const statuses = [
     [messages.serverConnection, proxy, 'connection', proxy === 'connected' ? messages.connected : messages.proxyDisconnected],
     [messages.robotConnection, 'unknown', 'connection', signalLabels.unknown],
@@ -41,13 +41,13 @@ export function MainLayout({
       <header className="topbar">
         <div className="brand"><img src={panelLogo} alt={messages.brandName} /></div>
         <nav className="main-nav" aria-label={messages.mainNavigation}>
-          {navItems.map((item) => (
+          {items.map((item) => (
             <button
               key={item.id}
-              className={`nav-item ${activeNavItem === item.id ? 'active' : ''}`}
-              aria-current={activeNavItem === item.id ? 'page' : undefined}
+              className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+              aria-current={activeTab === item.id ? 'page' : undefined}
               type="button"
-              onClick={() => onNavigate(item.id)}
+              onClick={() => onTabChange(item.id)}
             >
               {item.label}
             </button>
@@ -66,8 +66,9 @@ export function MainLayout({
         </ul>
       </header>
 
-      <main className="main-layout-body">{children}</main>
-
+      <main className="main-layout-body">
+        <div className="page-content" key={activeTab}>{activeItem?.content}</div>
+      </main>
     </div>
   )
 }

@@ -127,6 +127,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .parameter-head, .parameter-row { display: grid; grid-template-columns: minmax(160px, 1.3fr) 84px minmax(96px, .7fr) minmax(235px, 1.25fr) 62px minmax(104px, .75fr) minmax(104px, .8fr); align-items: center; gap: 12px; }
 .parameter-head { min-height: 46px; padding: 0 13px; color: #526174; font-size: 18px; font-weight: 700; }
 .parameter-row { min-height: 78px; padding: 9px 13px; border-top: 1px solid #edf0f3; }
+.parameter-cell-centered { text-align: center; }
 .parameter-row > strong { font-size: 18px; font-weight: 650; }
 .type-label { color: #526174; font-size: 18px; }
 .toggle-group { display: flex; gap: 7px; }

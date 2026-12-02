@@ -1,12 +1,14 @@
 import { messages } from '../../shared/ko-KR'
 import { unknownFieldSignals, type FieldSignals } from './connection/fieldSignals'
-import type { ControlMode, Recipe, RecipeCommand, RunState } from './connection/panelApi'
+import type { ControlMode, Recipe, RecipeCommand, RunState, RuntimeParameter } from './connection/panelApi'
 import type { RobotProxyStatus } from './robotProxyStatus'
 
 export type ServerConnectionState = 'disconnected' | 'connecting' | 'reconnecting' | 'connected'
 export type RecipeRunDisplay = RunState | 'completed' | 'stopped' | 'failed'
 
 export type ClientAccessState = 'checking' | 'waiting' | 'active' | 'unavailable'
+
+export type RuntimeParameterUpdate = Pick<RuntimeParameter, 'value' | 'trayOffset'> & { revision: number }
 
 export type ServerConnectionSnapshot = {
   state: ServerConnectionState
@@ -20,6 +22,7 @@ export type ServerConnectionSnapshot = {
   recipes: Recipe[] | null
   recipesError: string | null
   runs: ReadonlyMap<string, RecipeRunDisplay> | null
+  runtimeParameterUpdates: ReadonlyMap<string, RuntimeParameterUpdate>
   runtimeError: string | null
   subscribedRecipes: ReadonlySet<string>
   access: ClientAccessState
@@ -44,6 +47,7 @@ export const initialConnection: ServerConnectionSnapshot = {
   recipes: null,
   recipesError: null,
   runs: null,
+  runtimeParameterUpdates: new Map(),
   runtimeError: null,
   subscribedRecipes: new Set(),
   access: 'checking',

@@ -24,6 +24,7 @@ export type RuntimeParameter = {
   writable: boolean
   trayOffset?: { cellCount: number } | null
 }
+export type ParameterScope = 'idle' | 'runtime'
 export type ParameterChange = { id: string; value: ParameterValue }
 
 export interface PanelApi {
@@ -39,6 +40,7 @@ export interface PanelApi {
   command(action: RecipeCommand, id: string, clientId: string, globalSpeed?: number): Promise<void>
   recipeParameters(recipeId: string, signal?: AbortSignal): Promise<RuntimeParameter[]>
   runtimeParameters(recipeId: string, signal?: AbortSignal): Promise<RuntimeParameter[]>
+  saveRecipeParameters(recipeId: string, changes: ParameterChange[], clientId: string): Promise<void>
   saveParameter(recipeId: string, change: ParameterChange, clientId: string): Promise<void>
   proxyStatus(): Promise<RobotProxyStatus>
   leaveClientAccess(clientId: string): Promise<void>

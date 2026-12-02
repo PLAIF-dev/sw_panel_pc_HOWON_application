@@ -3,7 +3,7 @@ import { PanelInput } from '../components/PanelInput'
 import { BooleanToggle, TouchButton } from '../components/TouchButton'
 import type { ParameterMetadata } from '../connection/fieldSignals'
 import type { ParameterValue, RuntimeParameter } from '../connection/panelApi'
-import { numericDraft, parameterDisplay, parameterInput, parameterLabels, parameterRange, validateParameter } from './parameterValue'
+import { numericDraft, parameterDisplay, parameterInput, parameterLabels, parameterRangeLabel, validateParameter } from './parameterValue'
 
 type ParameterRowProps = {
   parameter: RuntimeParameter
@@ -29,7 +29,7 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
   const increment = integer === null || integer >= 9223372036854775807n ? null : numericDraft(kind, String(integer + 1n))
   return (
     <div className="parameter-row">
-      <strong>{name}</strong><span className="type-label">{parameterLabels[kind] ?? kind}</span>
+      <strong>{name}</strong><span className="type-label parameter-cell-centered">{parameterLabels[kind] ?? kind}</span>
       <span className="parameter-current">{parameterDisplay(parameter.value)}</span>
       <div className="parameter-entry">
         {bool ? (
@@ -46,8 +46,8 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
           </div>
         ) : <span className="type-label">—</span>}
       </div>
-      <span>{meta?.unit ?? '—'}</span>
-      <span>{parameterRange(meta)}</span>
+      <span className="parameter-cell-centered">{meta?.unit ?? '—'}</span>
+      <span className="parameter-cell-centered">{parameterRangeLabel(kind)}</span>
       <span className={issue ? 'parameter-error' : changed ? 'change-state changed' : 'change-state'}>
         {issue ?? (changed ? messages.changed : bool || keyboard ? messages.unchanged : messages.readOnly)}
       </span>

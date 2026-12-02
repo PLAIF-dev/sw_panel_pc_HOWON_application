@@ -16,6 +16,50 @@ function parseControlMode(data: { mode?: unknown } | null): ControlMode {
 
 const PROXY_STATUS_ORIGIN = 'http://192.168.7.146:50051'
 
+type RecipeParameter = {
+  id: string
+  kind: string
+  name: string | null
+  readOnly?: boolean
+  runtimeEditable?: boolean
+  value?: unknown
+}
+
+const rawJson = (JSON as typeof JSON & { rawJSON?: (source: string) => object }).rawJSON
+
+function exactNumber(source: string | undefined) {
+  if (!rawJson || !source) throw new Error(messages.recipeNumberPrecisionUnavailable)
+  return rawJson(source)
+}
+
+function canEditRecipeParameter(parameter: RecipeParameter) {
+  return parameter.runtimeEditable === true && parameter.readOnly !== true &&
+    ['int', 'float', 'bool'].includes(parameter.kind)
+}
+
+function parseRecipeDetail(data: unknown, id: string) {
+  const recipe = data as (Record<string, unknown> & { dynamicParams: RecipeParameter[] }) | null
+  if (recipe?.recipeId !== id || !Array.isArray(recipe.dynamicParams) || recipe.dynamicParams.some((parameter) =>
+    typeof parameter?.id !== 'string' || typeof parameter.kind !== 'string' ||
+    (parameter.name !== null && typeof parameter.name !== 'string'))) {
+    throw new Error(messages.invalidRecipeParameters)
+  }
+  return recipe
+}
+
+function recipeParameterValue(parameter: RecipeParameter, value: ParameterChange['value']) {
+  if (parameter.kind === 'bool' && typeof value === 'boolean') return value
+  if (parameter.kind === 'float' && typeof value === 'number' && Number.isFinite(value)) return value
+  if (parameter.kind === 'int') {
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return value
+    if (typeof value === 'string' && /^-?(0|[1-9]\d*)$/.test(value)) {
+      const integer = BigInt(value)
+      if (integer >= -(2n ** 63n) && integer < 2n ** 63n) return exactNumber(value)
+    }
+  }
+  throw new Error(messages.recipeParameterChanged)
+}
+
 export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelApi {
   async function request(path: string, options: NonNullable<Parameters<typeof fetch>[1]> = {}, timeout = 5000, origin = baseUrl) {
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(timeout), ...(options.signal ? [options.signal] : [])])
@@ -59,6 +103,14 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     })
   }
 
+  async function readRunning() {
+    const data = await get<RunningRecipe[]>('/recipes/running')
+    if (!Array.isArray(data) || data.some((run) => !run?.recipeId || typeof run.state !== 'string')) {
+      throw new Error(messages.invalidRunState)
+    }
+    return data
+  }
+
   return {
     async version() {
       const data = await get<{ version?: string }>('/version')
@@ -79,13 +131,7 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       const response = await send('/recipe-control-mode', 'PUT', clientId, { mode })
       return parseControlMode(await response.json())
     },
-    async running() {
-      const data = await get<RunningRecipe[]>('/recipes/running')
-      if (!Array.isArray(data) || data.some((run) => !run?.recipeId || typeof run.state !== 'string')) {
-        throw new Error(messages.invalidRunState)
-      }
-      return data
-    },
+    running: readRunning,
     async globalSpeed() {
       const response = await request('/mara/global-speed', {}, 1500)
       const data = await response.json() as { globalSpeed?: number; result?: { success?: boolean; message?: string } }
@@ -122,28 +168,38 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     },
     async recipeParameters(id, readSignal) {
       const response = await request(`/recipes/${encodeURIComponent(id)}`, { signal: readSignal })
-      const data = await readParameterJson(response) as {
-        recipeId?: string
-        dynamicParams?: {
-          id: string
-          kind: string
-          name: string | null
-          readOnly?: boolean
-          runtimeEditable?: boolean
-          value?: unknown
-          defaultValue?: unknown
-        }[]
-      }
-      if (data?.recipeId !== id || !Array.isArray(data.dynamicParams) || data.dynamicParams.some((parameter) =>
-        typeof parameter?.id !== 'string' || typeof parameter.kind !== 'string' ||
-        (parameter.name !== null && typeof parameter.name !== 'string'))) {
-        throw new Error(messages.invalidRecipeParameters)
-      }
+      const data = parseRecipeDetail(await readParameterJson(response), id)
       return data.dynamicParams
         .filter(({ runtimeEditable }) => runtimeEditable === true)
-        .map(({ id, name, kind, value, defaultValue, readOnly }) => ({
-          id, name: name || id, kind, value: value ?? defaultValue, writable: readOnly !== true,
+        .map((parameter) => ({
+          id: parameter.id, name: parameter.name || parameter.id, kind: parameter.kind,
+          value: parameter.value, writable: canEditRecipeParameter(parameter),
         }))
+    },
+    async saveRecipeParameters(id, changes, clientId) {
+      const path = `/recipes/${encodeURIComponent(id)}`
+      const response = await request(path)
+      const data = parseRecipeDetail(JSON.parse(await response.text(), (
+        _key: string, value: unknown, context?: { source?: string },
+      ) => {
+        // 레시피 전체를 다시 보내므로 블록 설정 등을 포함한 큰 정수도 정확히 보존한다.
+        if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value)) {
+          return exactNumber(context?.source)
+        }
+        return value
+      }), id)
+      if (data.type !== 'recipe' || typeof data.name !== 'string' ||
+        !Array.isArray(data.phases) || !Array.isArray(data.backgroundPhases)) {
+        throw new Error(messages.invalidRecipeParameters)
+      }
+      for (const { id: parameterId, value } of changes) {
+        const parameter = data.dynamicParams.find(({ id }) => id === parameterId)
+        if (!parameter || !canEditRecipeParameter(parameter)) throw new Error(messages.recipeParameterChanged)
+        parameter.value = recipeParameterValue(parameter, value)
+      }
+      const running = await readRunning()
+      if (running.some(({ recipeId }) => recipeId === id)) throw new Error(messages.parameterRunStateChanged)
+      await send(path, 'PUT', clientId, data, WRITE_TIMEOUT_MS)
     },
     async runtimeParameters(id: string, readSignal?: AbortSignal) {
       const response = await request(`/runtime-parameters/${encodeURIComponent(id)}`, { signal: readSignal })

@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 import { VirtualKeyboard } from '../components/VirtualKeyboard'
-import { connectionError, type ParameterValue, type Recipe, type RuntimeParameter } from '../connection/panelApi'
+import { connectionError, type ParameterScope, type ParameterValue, type Recipe, type RuntimeParameter } from '../connection/panelApi'
 import type { PanelSession } from '../connection/panelSession'
+import type { RuntimeParameterUpdate } from '../serverConnection'
 import { PanelGrid } from '../layout/PanelGrid'
 import { ParameterRow } from './ParameterRow'
 import { keyboardValue, numericDraft, parameterInput, validateParameter } from './parameterValue'
@@ -13,7 +14,9 @@ import { keyboardValue, numericDraft, parameterInput, validateParameter } from '
 type ParameterPanelProps = {
   connected: boolean
   mapping: FieldMapping
-  previewEdits?: boolean
+  scope: ParameterScope | null
+  runtimeSubscribed: boolean
+  runtimeParameterUpdates: ReadonlyMap<string, RuntimeParameterUpdate>
   canWrite: boolean
   selectedRecipe: Recipe | null
   readParameters: PanelSession['readParameters']
@@ -22,14 +25,14 @@ type ParameterPanelProps = {
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'loaded'; parameters: RuntimeParameter[] }
+  | { kind: 'loaded'; parameters: RuntimeParameter[]; revision: number }
   | { kind: 'error'; message: string }
 
 function loadError(error: unknown): LoadState {
   return { kind: 'error', message: connectionError(error) }
 }
 
-export function ParameterPanel({ connected, mapping, previewEdits = false, canWrite, selectedRecipe, readParameters, saveParameters }: ParameterPanelProps) {
+export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, runtimeParameterUpdates, canWrite, selectedRecipe, readParameters, saveParameters }: ParameterPanelProps) {
   const recipeId = selectedRecipe?.recipeId
   const metadata = recipeId ? recipeMapping(mapping, recipeId)?.parameters : undefined
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' })
@@ -42,23 +45,29 @@ export function ParameterPanel({ connected, mapping, previewEdits = false, canWr
   const lifetime = useRef<AbortController | null>(null)
   const applying = useRef(false)
 
+  const canRead = connected && !!scope && (scope === 'idle' || runtimeSubscribed)
+
   useEffect(() => {
-    if (!connected || !recipeId) return
+    if (!canRead || !recipeId || !scope) return
     const controller = new AbortController()
     lifetime.current = controller
-    void readParameters(recipeId, controller.signal).then(
-      (parameters) => { if (!controller.signal.aborted) setLoad({ kind: 'loaded', parameters }) },
+    void readParameters(recipeId, scope, controller.signal).then(
+      (result) => { if (!controller.signal.aborted) setLoad({ kind: 'loaded', ...result }) },
       (error: unknown) => { if (!controller.signal.aborted) setLoad(loadError(error)) },
     )
     return () => {
       controller.abort()
       lifetime.current = null
     }
-  }, [connected, recipeId, readParameters, reload])
+  }, [canRead, recipeId, scope, readParameters, reload])
 
-  const parameters = load.kind === 'loaded' ? load.parameters : []
+  const parameters = load.kind !== 'loaded' ? [] : load.parameters.map((parameter) => {
+    const update = scope === 'runtime' ? runtimeParameterUpdates.get(parameter.id) : undefined
+    if (!update || update.revision <= load.revision) return parameter
+    return { ...parameter, value: update.value, trayOffset: update.trayOffset ?? parameter.trayOffset }
+  })
   const hasWritableParameters = parameters.some(({ writable }) => writable)
-  const editable = connected && (previewEdits || canWrite) && hasWritableParameters && !saving
+  const editable = connected && canWrite && hasWritableParameters && !saving
   const changes = parameters.flatMap((parameter) => {
     const draft = drafts.get(parameter.id)
     const supportsEdit = parameter.writable && (parameter.kind === 'bool' || parameterInput(parameter))
@@ -89,13 +98,13 @@ export function ParameterPanel({ connected, mapping, previewEdits = false, canWr
 
   async function apply() {
     const signal = lifetime.current?.signal
-    if (previewEdits || !recipeId || !editable || !signal || signal.aborted || applying.current || changes.length === 0 || hasInvalidChanges) return
+    if (!scope || !recipeId || !editable || !signal || signal.aborted || applying.current || changes.length === 0 || hasInvalidChanges) return
     applying.current = true
     setSaving(true)
     setEditing(null)
     setNotice(null)
     try {
-      const results = await saveParameters(recipeId, changes)
+      const results = await saveParameters(recipeId, scope, changes)
       if (signal.aborted) return
       const rejected = new Map<string, string>()
       const remaining = new Map<string, ParameterValue>()
@@ -108,16 +117,16 @@ export function ParameterPanel({ connected, mapping, previewEdits = false, canWr
       })
       const savedCount = changes.length - rejected.size
       try {
-        const latest = await readParameters(recipeId, signal)
+        const latest = await readParameters(recipeId, scope, signal)
         if (signal.aborted) return
         // 응답 시간이 초과돼도 서버에 반영됐을 수 있으므로 재조회한 값과 다른 수정만 남긴다.
-        for (const parameter of latest) {
+        for (const parameter of latest.parameters) {
           if (remaining.has(parameter.id) && remaining.get(parameter.id) === parameter.value) {
             remaining.delete(parameter.id)
             rejected.delete(parameter.id)
           }
         }
-        setLoad({ kind: 'loaded', parameters: latest })
+        setLoad({ kind: 'loaded', ...latest })
         setNotice(rejected.size
           ? { error: true, message: messages.someParametersFailed(changes.length - rejected.size, rejected.size) }
           : { error: false, message: messages.parametersConfirmed })
@@ -144,15 +153,16 @@ export function ParameterPanel({ connected, mapping, previewEdits = false, canWr
       'parameter-editor': (
         <PanelSection className="parameter-panel" title={messages.runtimeParameters} titleLevel={1}
           titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}
-          description={previewEdits ? messages.recipeParametersPreview : messages.parameterInstructions}>
+          description={scope === 'idle' ? messages.nextRunParameterInstructions : messages.runtimeParameterInstructions}>
           {!connected && <p className="empty-note">{messages.checkApiInSettings}</p>}
           {connected && !recipeId && <p className="empty-note">{messages.selectRecipeInMonitor}</p>}
-          {connected && recipeId && load.kind === 'loading' && <p className="empty-note" role="status">{messages.loadingParameters}</p>}
+          {connected && recipeId && !scope && <p className="empty-note" role="status">{messages.parameterRunStatePending}</p>}
+          {connected && recipeId && scope && load.kind === 'loading' && <p className="empty-note" role="status">{messages.loadingParameters}</p>}
           {connected && recipeId && load.kind === 'error' && <p className="empty-note" role="alert">{load.message}</p>}
           {load.kind === 'loaded' && parameters.length === 0 && <p className="empty-note">{messages.emptyParameters}</p>}
           {parameters.length > 0 && <div className="parameter-table" aria-busy={saving} inert={saving}>
-            <div className="parameter-head"><span>{messages.parameterName}</span><span>{messages.parameterType}</span><span>{previewEdits ? messages.savedParameterValue : messages.currentValue}</span>
-              <span>{messages.editedValue}</span><span>{messages.unit}</span><span>{messages.allowedRange}</span><span>{messages.parameterStatus}</span></div>
+            <div className="parameter-head"><span>{messages.parameterName}</span><span className="parameter-cell-centered">{messages.parameterType}</span><span>{messages.currentValue}</span>
+              <span>{messages.editedValue}</span><span className="parameter-cell-centered">{messages.unit}</span><span className="parameter-cell-centered">{messages.allowedRange}</span><span>{messages.parameterStatus}</span></div>
             {parameters.map((parameter) => (
               <ParameterRow key={parameter.id}
                 parameter={parameter}
@@ -167,13 +177,13 @@ export function ParameterPanel({ connected, mapping, previewEdits = false, canWr
           </div>}
           {notice && <p className={notice.error ? 'parameter-error' : 'parameter-notice'} role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
           <div className="parameter-footer">
-            <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && !previewEdits && hasWritableParameters && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>
+            <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && hasWritableParameters && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>
             <div>
-              <TouchButton disabled={!connected || !recipeId || saving || load.kind === 'loading'}
+              <TouchButton disabled={!connected || !recipeId || !scope || saving || load.kind === 'loading'}
                 onClick={() => { setEditing(null); setLoad({ kind: 'loading' }); setReload((value) => value + 1) }}>{messages.reloadParameters}</TouchButton>
               <TouchButton disabled={drafts.size === 0 || saving}
                 onClick={() => { setDrafts(new Map()); setFailures(new Map()); setEditing(null); setNotice(null) }}>{messages.cancel}</TouchButton>
-              <TouchButton variant="primary" disabled={previewEdits || !editable || changes.length === 0 || hasInvalidChanges} busy={saving}
+              <TouchButton variant="primary" disabled={!editable || changes.length === 0 || hasInvalidChanges} busy={saving}
                 onClick={() => { void apply() }}>{saving ? messages.applying : messages.apply}</TouchButton>
             </div>
           </div>

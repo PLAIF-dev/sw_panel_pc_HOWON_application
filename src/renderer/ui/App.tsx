@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { messages } from '../../shared/ko-KR'
 import { fieldMapping } from './connection/fieldSignals'
+import { isActiveRun } from './connection/recipeCommands'
 import type { PanelTransportFactory } from './connection/panelTransport'
 import { readServerAddress, type ServerAddress } from './connection/serverAddress'
 import { usePanelSession } from './connection/usePanelSession'
@@ -30,6 +31,9 @@ export default function App({ transport, storagePrefix = '' }: {
   const { favorites, selected } = resolved
 
   const selectedId = selected?.recipeId ?? null
+  const parameterScope = selectedId && connection.runs
+    ? isActiveRun(connection.runs.get(selectedId)) ? 'runtime' : 'idle'
+    : null
   useEffect(() => {
     session.selectRecipe(selectedId)
   }, [address, selectedId, session, transport])
@@ -86,10 +90,12 @@ export default function App({ transport, storagePrefix = '' }: {
       label: messages.parametersTab,
       content: (
         <ParameterPanel
-          key={JSON.stringify([address?.baseUrl, connected, selected?.recipeId])}
+          key={JSON.stringify([address?.baseUrl, connected, selectedId, parameterScope])}
           connected={connected}
           mapping={transport.fieldMapping ?? fieldMapping}
-          previewEdits
+          scope={parameterScope}
+          runtimeSubscribed={selectedId !== null && connection.subscribedRecipes.has(selectedId)}
+          runtimeParameterUpdates={connection.runtimeParameterUpdates}
           canWrite={connection.access === 'active'}
           selectedRecipe={selected}
           readParameters={session.readParameters}

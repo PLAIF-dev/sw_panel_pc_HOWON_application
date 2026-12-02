@@ -2,13 +2,13 @@ import { messages } from '../../../shared/ko-KR'
 import { fieldMapping, type FieldMapping } from './fieldSignals'
 import { createFieldSignalMonitor } from './fieldSignalMonitor'
 import { createRecipePhaseMonitor } from './recipePhaseMonitor'
-import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type RecipeCommand } from './panelApi'
+import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type ParameterScope, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
 import { canCommand, controlModeBlock, getActiveRuns, isActiveRun } from './recipeCommands'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
-import { initialConnection, type RecipeRunDisplay, type ServerConnectionSnapshot } from '../serverConnection'
+import { initialConnection, type RecipeRunDisplay, type RuntimeParameterUpdate, type ServerConnectionSnapshot } from '../serverConnection'
 
 type RunEvent = { recipe?: { recipeId?: string }; endReason?: string; paused?: boolean }
 
@@ -31,8 +31,8 @@ export type PanelSession = {
   refreshRecipes: () => Promise<void>
   changeControlMode: (mode: ControlMode) => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
-  readParameters: (recipeId: string, signal?: AbortSignal) => ReturnType<PanelApi['recipeParameters']>
-  saveParameters: (recipeId: string, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
+  readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
+  saveParameters: (recipeId: string, scope: ParameterScope, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
   close: () => Promise<void>
 }
 
@@ -60,6 +60,9 @@ export function createPanelSession(
   let snapshot = initialConnection
   let command: RecipeCommand | null = null
   let speedRevision = 0
+  let parameterRevision = 0
+  let parameterRunEpoch = 0
+  const pendingParameterReads = new Map<string, number>()
   let parameterWrite: Promise<PromiseSettledResult<void>[]> | null = null
   const fieldSignals = createFieldSignalMonitor(api, mapping, (signals) => report({ fieldSignals: signals }), checkHttpFailure)
   const phases = createRecipePhaseMonitor((id) => api.recipePhases(id), canSyncRuns, (names) => report({ phases: names }))
@@ -100,12 +103,56 @@ export function createPanelSession(
     phases.observe(id, phaseId)
   })
 
+  function resetParameterUpdates() {
+    parameterRunEpoch++
+    pendingParameterReads.clear()
+    if (snapshot.runtimeParameterUpdates.size > 0) report({ runtimeParameterUpdates: new Map() })
+  }
+
+  function updateRuntimeParameter(id: string, update: RuntimeParameterUpdate) {
+    const updates = new Map(snapshot.runtimeParameterUpdates)
+    updates.set(id, update)
+    report({ runtimeParameterUpdates: updates })
+  }
+
+  hub.on('DynamicParameterChanged', (event: {
+    source?: { recipeId?: string }
+    parameterId?: string
+    value?: unknown
+    trayOffset?: RuntimeParameterUpdate['trayOffset']
+  }) => {
+    const recipeId = event?.source?.recipeId
+    const id = event?.parameterId
+    if (!recipeId || recipeId !== selected || typeof id !== 'string' || !id ||
+      !canSyncRuns() || !isActiveRun(snapshot.runs?.get(recipeId)) || !Object.hasOwn(event, 'value')) return
+
+    const revision = ++parameterRevision
+    const { value, trayOffset } = event
+    if (typeof value !== 'number' || !Number.isInteger(value) || Number.isSafeInteger(value)) {
+      pendingParameterReads.delete(id)
+      updateRuntimeParameter(id, { value, trayOffset, revision })
+      return
+    }
+
+    // SignalR는 큰 정수를 JS 숫자로 전달하므로 정확한 값은 HTTP로 읽는다.
+    const epoch = parameterRunEpoch
+    pendingParameterReads.set(id, revision)
+    void api.runtimeParameters(recipeId).then((parameters) => {
+      if (epoch !== parameterRunEpoch || pendingParameterReads.get(id) !== revision) return
+      const parameter = parameters.find((entry) => entry.id === id)
+      if (parameter) updateRuntimeParameter(id, { value: parameter.value, trayOffset: parameter.trayOffset, revision })
+    }).catch(checkHttpFailure).finally(() => {
+      if (pendingParameterReads.get(id) === revision) pendingParameterReads.delete(id)
+    })
+  })
+
   function reportRuns() {
     if (!eventsOnline || !runningSnapshot) return
     const runs = new Map(runningSnapshot)
     for (const [id, { state }] of eventRuns) runs.set(id, state)
     const active = getActiveRuns(runs)
     fieldSignals.setRun(active.length === 0 ? null : active.length === 1 ? active[0][0] : undefined)
+    if (selected && !isActiveRun(runs.get(selected))) resetParameterUpdates()
     report({ runs })
   }
 
@@ -158,6 +205,7 @@ export function createPanelSession(
 
   function clearRunState() {
     runGeneration++
+    resetParameterUpdates()
     eventRuns.clear()
     runningSnapshot = null
     fieldSignals.setRun(undefined)
@@ -235,6 +283,7 @@ export function createPanelSession(
         const prior = recipeId ? eventRuns.get(recipeId) : undefined
         if (recipeId && prior && !isActiveRun(prior.state)) eventRuns.delete(recipeId)
         runGeneration++
+        resetParameterUpdates()
         runningSnapshot = null
         fieldSignals.setRun(undefined)
         // 서버의 실행 목록을 다시 읽을 때까지 시작 버튼을 잠근다.
@@ -416,6 +465,7 @@ export function createPanelSession(
     selectRecipe(recipeId) {
       if (selected === recipeId || abort.signal.aborted) return
       selected = recipeId
+      resetParameterUpdates()
       void syncRuns()
     },
     refreshRecipes,
@@ -449,7 +499,7 @@ export function createPanelSession(
       }
     },
     async executeCommand(action, recipeId, requestedSpeed) {
-      if (command || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) return
+      if (command || (action === 'run' && parameterWrite) || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) return
       command = action
       report({ command, commandError: null })
       const stillAllowed = () => !abort.signal.aborted && selected === recipeId &&
@@ -491,22 +541,37 @@ export function createPanelSession(
         }
       }
     },
-    async readParameters(recipeId, signal) {
+    async readParameters(recipeId, scope, signal) {
       await parameterWrite
       if (abort.signal.aborted || !apiConnected) throw new Error(messages.checkApi)
       try {
-        return await api.recipeParameters(recipeId, signal)
+        if (!snapshot.runs || isActiveRun(snapshot.runs.get(recipeId)) !== (scope === 'runtime')) {
+          throw new Error(messages.parameterRunStateChanged)
+        }
+        const revision = parameterRevision
+        const parameters = scope === 'runtime'
+          ? await api.runtimeParameters(recipeId, signal)
+          : await api.recipeParameters(recipeId, signal)
+        return { parameters, revision }
       } catch (error) {
         checkHttpFailure(error)
         throw error
       }
     },
-    async saveParameters(recipeId, changes) {
+    async saveParameters(recipeId, scope, changes) {
       if (abort.signal.aborted || !apiConnected || snapshot.access !== 'active' || selected !== recipeId) {
         throw new Error(messages.checkApiAndAccess)
       }
       if (parameterWrite) throw new Error(messages.parameterWriteInProgress)
-      parameterWrite = Promise.allSettled(changes.map((change) => api.saveParameter(recipeId, change, access.clientId)))
+      if (!snapshot.runs || command || isActiveRun(snapshot.runs.get(recipeId)) !== (scope === 'runtime')) {
+        throw new Error(messages.parameterRunStateChanged)
+      }
+      if (scope === 'idle') {
+        const save = api.saveRecipeParameters(recipeId, changes, access.clientId)
+        parameterWrite = Promise.allSettled(changes.map(() => save))
+      } else {
+        parameterWrite = Promise.allSettled(changes.map((change) => api.saveParameter(recipeId, change, access.clientId)))
+      }
       try {
         const results = await parameterWrite
         for (const result of results) if (result.status === 'rejected') checkHttpFailure(result.reason)
@@ -522,6 +587,7 @@ export function createPanelSession(
       releaseEvents?.()
       for (const name of Object.keys(runEvents)) hub.off(name)
       hub.off('BlockStarted')
+      hub.off('DynamicParameterChanged')
       if (hub.state === 'Connected') {
         await withTimeout(Promise.allSettled(
           [...subscriptions].map((id) => hub.send('UnsubscribeRecipe', id)),

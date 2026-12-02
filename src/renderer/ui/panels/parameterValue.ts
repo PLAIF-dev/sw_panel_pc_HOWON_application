@@ -39,7 +39,25 @@ export function numericDraft(kind: string, input: string): ParameterValue {
   return Number(input)
 }
 
-export function parameterRange(metadata: ParameterMetadata | undefined): string {
+export function parameterRangeLabel(kind: string): string {
+  switch (kind) {
+    case 'modbus':
+    case 'modbusHoldingRegister':
+    case 'modbusInputRegister':
+    case 'masterModbusStatus':
+      return '0,1'
+    case 'int':
+      return '0~10'
+    case 'float':
+      return '0.00~10.00'
+    case 'bool':
+      return 'ON / OFF'
+    default:
+      return '—'
+  }
+}
+
+function parameterRange(metadata: ParameterMetadata | undefined): string {
   if (metadata?.min !== undefined && metadata.max !== undefined) return `${metadata.min} ~ ${metadata.max}`
   if (metadata?.min !== undefined) return messages.rangeFrom(metadata.min)
   if (metadata?.max !== undefined) return messages.rangeTo(metadata.max)

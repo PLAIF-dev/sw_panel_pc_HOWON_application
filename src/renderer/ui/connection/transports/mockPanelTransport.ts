@@ -74,13 +74,16 @@ class MockHub implements PanelHub {
 
 const phaseId = 'mock-phase'
 
-type RunListener = (recipeId: string, event: string) => void
+type RunListener = (recipeId: string, event: string, payload: unknown) => void
 
 function createMockServer() {
   return {
     run: null as RunningRecipe | null,
     mode: 'manual' as ControlMode,
     globalSpeed: 0.8,
+    recipeParameters: new Map(recipes.map(({ recipeId }) => [
+      recipeId, sampleParameters.map((parameter) => ({ ...parameter })),
+    ])),
     parameters: sampleParameters.map((parameter) => ({ ...parameter })),
     runListeners: new Set<RunListener>(),
     recipeEventListeners: new Set<RecipeEventHandlers>(),
@@ -104,14 +107,20 @@ export function createMockPanelTransport(): PanelTransportFactory {
     createApi(baseUrl, signal) {
       const server = getServer(baseUrl)
 
+      function getRecipeParameters(recipeId: string) {
+        const parameters = server.recipeParameters.get(recipeId)
+        if (!parameters) throw new HttpResponseError(404, messages.mockRecipeMissing)
+        return parameters
+      }
+
       function checkRunning(recipeId: string) {
         signal.throwIfAborted()
         if (server.run?.recipeId !== recipeId) throw new HttpResponseError(404, messages.mockRecipeNotRunning)
         return server.run
       }
 
-      function sendRunEvent(recipeId: string, event: string) {
-        server.runListeners.forEach((listener) => listener(recipeId, event))
+      function sendRunEvent(recipeId: string, event: string, payload: unknown = { recipe: { recipeId } }) {
+        server.runListeners.forEach((listener) => listener(recipeId, event, payload))
       }
 
       return {
@@ -162,9 +171,9 @@ export function createMockPanelTransport(): PanelTransportFactory {
             if (!recipes.some(({ recipeId }) => recipeId === id)) throw new HttpResponseError(404, messages.mockRecipeMissing)
             if (server.run) throw new HttpResponseError(409, messages.mockRecipeAlreadyRunning)
             server.run = { recipeId: id, state: 'running' }
-            server.parameters = sampleParameters.map((parameter) => ({ ...parameter }))
+            server.parameters = getRecipeParameters(id).map((parameter) => ({ ...parameter }))
             server.recipeEventListeners.forEach((handler) => handler.onRunStarted(id))
-            sendRunEvent(id, 'BlockStarted')
+            sendRunEvent(id, 'BlockStarted', { recipeId: id, phaseId, isBackgroundPhase: false })
             return
           }
           const running = checkRunning(id)
@@ -178,7 +187,7 @@ export function createMockPanelTransport(): PanelTransportFactory {
               server.globalSpeed = speed ?? server.globalSpeed
               running.state = 'running'
               sendRunEvent(id, 'RecipeResumed')
-              sendRunEvent(id, 'BlockStarted')
+              sendRunEvent(id, 'BlockStarted', { recipeId: id, phaseId, isBackgroundPhase: false })
               break
             case 'stop':
               if (running.state === 'paused' && speed !== undefined) server.globalSpeed = speed
@@ -187,10 +196,22 @@ export function createMockPanelTransport(): PanelTransportFactory {
               break
           }
         },
-        async recipeParameters(_recipeId, readSignal) {
+        async recipeParameters(recipeId, readSignal) {
           signal.throwIfAborted()
           readSignal?.throwIfAborted()
-          return sampleParameters.map((parameter) => ({ ...parameter }))
+          return getRecipeParameters(recipeId).map((parameter) => ({ ...parameter }))
+        },
+        async saveRecipeParameters(recipeId, changes) {
+          signal.throwIfAborted()
+          if (server.run?.recipeId === recipeId) throw new HttpResponseError(409, messages.parameterRunStateChanged)
+          const parameters = getRecipeParameters(recipeId)
+          const updates = changes.map(({ id, value }) => {
+            const parameter = parameters.find((candidate) => candidate.id === id)
+            if (!parameter) throw new HttpResponseError(404, messages.mockParameterMissing)
+            if (!parameter.writable) throw new HttpResponseError(409, messages.mockParameterReadOnly)
+            return { parameter, value }
+          })
+          for (const { parameter, value } of updates) parameter.value = value
         },
         async runtimeParameters(recipeId, readSignal) {
           readSignal?.throwIfAborted()
@@ -208,6 +229,9 @@ export function createMockPanelTransport(): PanelTransportFactory {
           if (!parameter) throw new HttpResponseError(404, messages.mockParameterMissing)
           if (!parameter.writable) throw new HttpResponseError(409, messages.mockParameterReadOnly)
           parameter.value = change.value
+          sendRunEvent(recipeId, 'DynamicParameterChanged', {
+            source: { recipeId }, parameterId: change.id, value: change.value,
+          })
         },
         async proxyStatus() {
           signal.throwIfAborted()
@@ -219,9 +243,8 @@ export function createMockPanelTransport(): PanelTransportFactory {
     createHubs(baseUrl) {
       const server = getServer(baseUrl)
       const subscriptions = new Set<string>()
-      const listener: RunListener = (recipeId, event) => {
-        if (subscriptions.has(recipeId)) run.emit(event, event === 'BlockStarted'
-          ? { recipeId, phaseId, isBackgroundPhase: false } : { recipe: { recipeId } })
+      const listener: RunListener = (recipeId, event, payload) => {
+        if (subscriptions.has(recipeId)) run.emit(event, payload)
       }
       const run = new MockHub({
         start: () => { server.runListeners.add(listener) },

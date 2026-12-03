@@ -64,6 +64,7 @@ export function MonitorView({ connection, favorites, selectedRecipe, serverKey, 
             key={JSON.stringify([serverKey, selectedId, connection.state === 'connected'])}
             selectedId={selectedId}
             runLabel={runLabel}
+            runState={run}
             phaseName={phaseName}
             blockedReasons={recipeExecutionBlockedReasons(connection, selectedId)}
             pendingCommand={connection.command}

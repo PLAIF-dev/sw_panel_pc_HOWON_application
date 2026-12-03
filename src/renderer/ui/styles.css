@@ -89,6 +89,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .run-state { position: absolute; top: 47px; right: 25px; z-index: 2; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 210px); padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px; color: #35465a; background: #f3f5f7; font-size: 18px; font-weight: 700; }
 .run-state i { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #64748b; }
 .run-state span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-state[data-status="failed"] { color: var(--status-negative); }
 .run-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
 .run-actions .touch-button { min-height: 82px; flex-direction: column; font-size: 22px; }
 .run-actions .primary { background: var(--blue); }

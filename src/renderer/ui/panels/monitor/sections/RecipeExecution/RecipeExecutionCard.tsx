@@ -3,12 +3,14 @@ import { useId, useState } from 'react'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import type { RecipeCommand } from '../../../../connection/panelApi'
+import type { RecipeRunDisplay } from '../../../../serverConnection'
 import { CommandError } from '../../CommandError'
 import { recipeExecutionActions, recipeExecutionCommands } from '../../recipeExecutionActions'
 
 type RecipeExecutionCardProps = {
   selectedId?: string
   runLabel: string
+  runState?: RecipeRunDisplay
   phaseName?: string
   blockedReasons: Record<RecipeCommand, string | null>
   pendingCommand: RecipeCommand | null
@@ -18,7 +20,7 @@ type RecipeExecutionCardProps = {
 }
 
 export function RecipeExecutionCard({
-  selectedId, runLabel, phaseName, blockedReasons, pendingCommand, suggestedSpeed, error, onCommand,
+  selectedId, runLabel, runState, phaseName, blockedReasons, pendingCommand, suggestedSpeed, error, onCommand,
 }: RecipeExecutionCardProps) {
   const speedId = useId()
   const [draft, setDraft] = useState<string | null>(null)
@@ -83,7 +85,7 @@ export function RecipeExecutionCard({
         </div>
         {(speedError || error) && <CommandError message={speedError ? messages.invalidRunSpeed : error} />}
       </PanelSection>
-      <span className="run-state" role="status" aria-label={indicatorDescription} title={indicatorDescription}>
+      <span className="run-state" data-status={runState} role="status" aria-label={indicatorDescription} title={indicatorDescription}>
         <i aria-hidden="true" /><span>{phaseName ?? runLabel}</span>
       </span>
     </div>

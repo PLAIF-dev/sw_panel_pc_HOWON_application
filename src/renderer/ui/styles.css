@@ -120,7 +120,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 
 .parameter-panel { display: flex; flex-direction: column; }
 .parameter-panel .panel-description { margin-bottom: 18px; }
-.parameter-table { min-height: 0; overflow: auto; border-top: 1px solid var(--line); }
+.parameter-table { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--line); }
 .parameter-head, .parameter-row { display: grid; grid-template-columns: minmax(160px, 1.3fr) 84px minmax(96px, .7fr) minmax(235px, 1.25fr) 62px minmax(104px, .75fr) minmax(104px, .8fr); align-items: center; gap: 12px; }
 .parameter-head { min-height: 46px; padding: 0 13px; color: #526174; font-size: 18px; font-weight: 700; }
 .parameter-row { height: 72px; grid-template-rows: minmax(0, 1fr); padding: 4px 13px; border-top: 1px solid #edf0f3; }
@@ -199,7 +199,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .column-stack > .alarm-panel { flex: 0 0 auto; }
 .execution-area { position: relative; min-width: 0; flex: 2 0 auto; display: flex; flex-direction: column; }
 .favorites-settings { display: flex; flex-direction: column; }
-.recipe-grid.all-recipes { overflow: auto; align-content: start; }
+.recipe-grid.all-recipes { flex: 1; min-height: 0; overflow: auto; align-content: start; }
 .favorites-panel .recipe-button, .favorite-slot > b { overflow-wrap: anywhere; }
 .all-recipes .recipe-button { padding-right: 61px; text-align: left; overflow-wrap: anywhere; }
 .save-connect + .save-connect { margin-top: 9px; }
@@ -295,7 +295,8 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .calendar-popup { position-area: bottom; margin: 6px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px #26344833; }
 .calendar-month { justify-content: space-between; margin-bottom: 12px; }
 .calendar-days { display: grid; grid-template-columns: repeat(7, 56px); gap: 4px; text-align: center; }
-.page-controls { justify-content: center; margin-block: 12px; }
+.page-controls { display: grid; grid-template-columns: 144px 8ch 144px; justify-content: center; flex: none; margin-block: 12px; }
+.page-controls .touch-button { min-width: 144px; min-height: 64px; font-size: 22px; }
 .page-controls span { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
 .parameter-row > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .parameter-row > span { max-height: 100%; overflow: auto; }

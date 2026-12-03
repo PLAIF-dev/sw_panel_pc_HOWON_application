@@ -185,8 +185,8 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
                 onEdit={(open) => setEditing(open ? parameter.id : null)} />
             ))}
           </div>}
-          {load.kind === 'loaded' && <PageControls {...pagination} onChange={page => { setEditing(null); pagination.setPage(page) }} />}
           {notice && <p className={notice.error ? 'parameter-error' : 'parameter-notice'} role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
+          {load.kind === 'loaded' && <PageControls {...pagination} onChange={page => { setEditing(null); pagination.setPage(page) }} />}
           <div className="parameter-footer">
             <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && hasWritableParameters && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>
             <div>

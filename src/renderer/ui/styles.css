@@ -168,9 +168,9 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .favorite-slot.empty { align-items: center; justify-content: center; border-color: #d9dfe7; color: #6d7785; font-size: 18px; }
 .favorite-slot.filled { border: 1px solid #d9e2ef; background: #f9fbfe; }
 .favorite-order-actions { display: flex; align-items: center; gap: 8px; }
-.favorite-order-decision { min-width: 104px; }
+.favorite-order-actions > .touch-button { min-width: 144px; }
 .favorite-move-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.favorite-move-actions .touch-button { min-height: 56px; padding: 7px 8px; font-size: 18px; }
+.favorite-move-actions .touch-button { min-height: 56px; padding: 7px 8px; }
 .favorite-slot > b { color: #31435b; font-size: 18px; }
 .remove-button { min-height: 56px; border: 2px solid var(--button-border); border-radius: 6px; color: #728094; background: #fff; font-size: 18px; font-weight: 650; cursor: pointer; }
 .remove-button:not(:disabled):hover { border-color: #a33b32; color: #a33b32; }

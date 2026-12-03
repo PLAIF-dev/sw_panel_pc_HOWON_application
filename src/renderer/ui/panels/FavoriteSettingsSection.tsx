@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { messages } from '../../../shared/ko-KR'
 import { PageControls } from '../components/PageControls'
 import type { usePagination } from '../components/usePagination'
@@ -58,8 +59,8 @@ export function FavoriteSettingsSection({
         <div className="favorite-order-actions">
           {draft ? (
             <>
-              <TouchButton className="favorite-order-decision" onClick={() => setDraft(null)}>{messages.cancel}</TouchButton>
-              <TouchButton className="favorite-order-decision" variant="primary" disabled={!online || !changed} onClick={applyOrder}>{messages.apply}</TouchButton>
+              <TouchButton onClick={() => setDraft(null)}>{messages.cancel}</TouchButton>
+              <TouchButton variant="primary" disabled={!online || !changed} onClick={applyOrder}>{messages.apply}</TouchButton>
             </>
           ) : favorites.length >= 2 && (
             <TouchButton disabled={!online} onClick={() => setDraft(savedIds)}>{messages.reorder}</TouchButton>
@@ -76,9 +77,9 @@ export function FavoriteSettingsSection({
               {draft ? (
                 <div className="favorite-move-actions" role="group" aria-label={messages.moveRecipe(recipe.name)}>
                   <TouchButton disabled={index === 0} aria-label={messages.moveRecipeForward(recipe.name)}
-                    onClick={() => move(recipe.recipeId, -1)}>{messages.forward}</TouchButton>
+                    onClick={() => move(recipe.recipeId, -1)}><ArrowLeft size={32} aria-hidden="true" /></TouchButton>
                   <TouchButton disabled={index === order.length - 1} aria-label={messages.moveRecipeBack(recipe.name)}
-                    onClick={() => move(recipe.recipeId, 1)}>{messages.back}</TouchButton>
+                    onClick={() => move(recipe.recipeId, 1)}><ArrowRight size={32} aria-hidden="true" /></TouchButton>
                 </div>
               ) : (
                 <button type="button" className="remove-button" disabled={!online} onClick={() => onToggleFavorite(recipe.recipeId)}

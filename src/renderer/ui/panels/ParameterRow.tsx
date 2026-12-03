@@ -33,13 +33,14 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
       <span className="parameter-current">{parameterDisplay(parameter.value)}</span>
       <div className="parameter-entry">
         {bool ? (
-          <BooleanToggle value={value === true} label={name} disabled={!editable} onChange={onChange} />
+          <BooleanToggle value={value === true} label={name} disabled={!editable}
+            onChange={(enabled) => { onChange(enabled); onEdit(false) }} />
         ) : keyboard ? (
           <div className={stepper ? 'stepper' : undefined}>
             {stepper && <TouchButton aria-label={messages.decreaseParameter(name)} disabled={!editable || decrement === null || !!validateParameter(decrement, meta)}
               onClick={() => { if (decrement !== null) onChange(decrement); onEdit(false) }}>−</TouchButton>}
             <PanelInput label={name} value={parameterDisplay(value)} disabled={!editable}
-              className={`value-field${editing ? ' focus' : ''}`}
+              className="value-field"
               expanded={editing} onEdit={() => onEdit(true)} />
             {stepper && <TouchButton aria-label={messages.increaseParameter(name)} disabled={!editable || increment === null || !!validateParameter(increment, meta)}
               onClick={() => { if (increment !== null) onChange(increment); onEdit(false) }}>＋</TouchButton>}
@@ -47,7 +48,7 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
         ) : <span className="type-label">—</span>}
       </div>
       <span className="parameter-cell-centered">{meta?.unit ?? '—'}</span>
-      <span className="parameter-cell-centered">{parameterRangeLabel(kind)}</span>
+      <span className="parameter-range parameter-cell-centered">{parameterRangeLabel(kind)}</span>
       <span className={issue ? 'parameter-error' : changed ? 'change-state changed' : 'change-state'}>
         {issue ?? (changed ? messages.changed : bool || keyboard ? messages.unchanged : messages.readOnly)}
       </span>

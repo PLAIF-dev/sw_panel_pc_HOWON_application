@@ -1,6 +1,6 @@
 import { messages } from '../../../shared/ko-KR'
 import { recipeMapping, type FieldMapping, type ParameterMetadata } from '../connection/fieldSignals'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 import { VirtualKeyboard } from '../components/VirtualKeyboard'
@@ -31,6 +31,8 @@ type LoadState =
 function loadError(error: unknown): LoadState {
   return { kind: 'error', message: connectionError(error) }
 }
+
+const parameterEditorFocus = '.value-field[aria-expanded="true"], .virtual-keyboard'
 
 export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, runtimeParameterUpdates, canWrite, selectedRecipe, readParameters, saveParameters }: ParameterPanelProps) {
   const recipeId = selectedRecipe?.recipeId
@@ -73,7 +75,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
     const supportsEdit = parameter.writable && (parameter.kind === 'bool' || parameterInput(parameter))
     return supportsEdit && draft !== undefined && draft !== parameter.value ? [{ id: parameter.id, value: draft }] : []
   })
-  const edited = parameters.find((parameter) => parameter.id === editing)
+  const edited = editable ? parameters.find((parameter) => parameter.id === editing) : undefined
   const input = edited && parameterInput(edited)
 
   function getMetadata(parameter: RuntimeParameter): ParameterMetadata | undefined {
@@ -94,6 +96,11 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
       return next
     })
     setNotice(null)
+  }
+
+  function cancelEditOnBlur({ target, relatedTarget }: FocusEvent<HTMLDivElement>) {
+    if (!edited || !target.closest(parameterEditorFocus) || relatedTarget?.closest(parameterEditorFocus)) return
+    setEditing(null)
   }
 
   async function apply() {
@@ -149,7 +156,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
   }
 
   return (
-    <PanelGrid panel="parameters" blocks={{
+    <PanelGrid panel="parameters" onBlur={cancelEditOnBlur} blocks={{
       'parameter-editor': (
         <PanelSection className="parameter-panel" title={messages.runtimeParameters} titleLevel={1}
           titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}
@@ -170,7 +177,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
                 draft={drafts.get(parameter.id)}
                 failure={failures.get(parameter.id)}
                 editable={editable}
-                editing={editing === parameter.id}
+                editing={edited?.id === parameter.id}
                 onChange={(value) => update(parameter, value)}
                 onEdit={(open) => setEditing(open ? parameter.id : null)} />
             ))}
@@ -184,20 +191,20 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
               <TouchButton disabled={drafts.size === 0 || saving}
                 onClick={() => { setDrafts(new Map()); setFailures(new Map()); setEditing(null); setNotice(null) }}>{messages.cancel}</TouchButton>
               <TouchButton variant="primary" disabled={!editable || changes.length === 0 || hasInvalidChanges} busy={saving}
-                onClick={() => { void apply() }}>{saving ? messages.applying : messages.apply}</TouchButton>
+                onClick={() => { void apply() }}>{messages.apply}</TouchButton>
             </div>
           </div>
         </PanelSection>
       ),
       'parameter-keypad': (
         <PanelSection as="aside" className="keypad-panel" title={messages.numericKeypad}>
-          {editable && edited && input ? (
-            <VirtualKeyboard key={edited.id} title={edited.name} input={input}
-              initialValue={keyboardValue(drafts.get(edited.id) ?? edited.value)}
-              validate={(value) => validateParameter(numericDraft(edited.kind, value), getMetadata(edited))}
-              onCommit={(value) => { update(edited, numericDraft(edited.kind, value)); setEditing(null) }}
-              onCancel={() => setEditing(null)} />
-          ) : <p className="empty-note">{saving ? messages.awaitingServer : messages.selectNumericParameter}</p>}
+          <VirtualKeyboard key={edited?.id} title={edited?.name ?? '-'}
+            editor={edited && input ? {
+              input,
+              initialValue: keyboardValue(drafts.get(edited.id) ?? edited.value),
+              validate: (value) => validateParameter(numericDraft(edited.kind, value), getMetadata(edited)),
+              onCommit: (value) => { update(edited, numericDraft(edited.kind, value)); setEditing(null) },
+            } : undefined} />
         </PanelSection>
       ),
     }} />

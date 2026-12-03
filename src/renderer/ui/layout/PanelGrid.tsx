@@ -1,13 +1,14 @@
 import { messages } from '../../../shared/ko-KR'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, FocusEventHandler, ReactNode } from 'react'
 import { panelLayouts, type PanelBlockId, type PanelId } from './panelLayoutConfig'
 
 type PanelGridProps = {
   panel: PanelId
   blocks: Partial<Record<PanelBlockId, ReactNode>>
+  onBlur?: FocusEventHandler<HTMLDivElement>
 }
 
-export function PanelGrid({ panel, blocks }: PanelGridProps) {
+export function PanelGrid({ panel, blocks, onBlur }: PanelGridProps) {
   const definition = panelLayouts[panel]
   const issues = validateLayout(definition, blocks)
 
@@ -23,6 +24,7 @@ export function PanelGrid({ panel, blocks }: PanelGridProps) {
   return (
     <div
       className={`configured-grid configured-grid-${panel}`}
+      onBlur={onBlur}
       style={{
         gridTemplateColumns: definition.columns,
         gridTemplateRows: definition.rows,

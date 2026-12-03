@@ -32,7 +32,7 @@ export const panelLayouts: Record<PanelId, PanelLayoutDefinition> = {
     ],
   },
   parameters: {
-    columns: 'minmax(1000px, 1fr) 365px',
+    columns: 'minmax(1000px, 1fr) clamp(365px, 24vw, 450px)',
     rows: 'minmax(0, 1fr)',
     areas: ['editor keypad'],
     blocks: [

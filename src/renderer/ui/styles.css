@@ -62,11 +62,11 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .mode-panel { flex: 1 0 auto; display: flex; flex-direction: column; padding-bottom: 24px; }
 .mode-switch { flex: 1 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .touch-button { min-width: 56px; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border: 2px solid var(--button-border); border-radius: 9px; background: #fff; color: #2c3948; font-size: 20px; font-weight: 680; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
-.touch-button:not(:disabled):active, .key-button:active { transform: translateY(1px); }
+:is(.touch-button, .key-button):not(:disabled):active { transform: translateY(1px); }
 .touch-button:not(:disabled):hover { border-color: var(--blue); }
 .touch-button.selected, .touch-button.primary:enabled { border-color: #163b76; background: var(--blue); color: #fff; }
 .touch-button.selected:hover, .touch-button.primary:not(:disabled):hover { border-color: #123765; background: var(--blue-dark); }
-:is(.touch-button, .key-button, .value-field, .remove-button):disabled {
+:is(.touch-button, .key-button, .value-field, .keypad-display, .remove-button):disabled {
   border-color: var(--button-border-disabled);
   background: #f2f4f7;
   color: #596579;
@@ -128,11 +128,12 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .parameter-cell-centered { text-align: center; }
 .parameter-row > strong { font-size: 18px; font-weight: 650; }
 .type-label { color: #526174; font-size: 18px; }
-.toggle-group { display: flex; gap: 7px; }
-.value-field { width: 100%; min-height: 56px; padding: 9px 13px; border: 2px solid var(--button-border); border-radius: 7px; background: #fff; color: #253244; font: inherit; font-size: 18px; text-align: right; cursor: pointer; }
-.toggle-group button { min-width: 92px; padding: 8px 16px; font-size: 18px; font-weight: 650; }
-.value-field.focus { border: 2px solid var(--blue); }
-.change-state { color: #526174; font-size: 18px; }
+.toggle-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.value-field { width: 100%; min-height: 66px; padding: 9px 13px; border: 2px solid var(--button-border); border-radius: 7px; background: #fff; color: #253244; font: inherit; text-align: right; overflow-wrap: anywhere; cursor: pointer; }
+.parameter-current, .value-field, .parameter-range, .change-state, .parameter-row .parameter-error { font-size: 22px; }
+.toggle-group button { min-width: 0; padding: 8px 16px; font-size: 18px; font-weight: 650; }
+.value-field[aria-expanded="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 30%, transparent); }
+.change-state { color: #526174; }
 .change-state.changed { color: #935014; font-weight: 750; }
 .parameter-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: auto; padding-top: 17px; border-top: 1px solid var(--line); color: #687687; font-size: 18px; }
 .parameter-footer small { color: #98a1ad; }
@@ -140,11 +141,11 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .parameter-footer .touch-button { min-width: 118px; min-height: 56px; }
 .keypad-panel { display: flex; flex-direction: column; }
 .keypad-label { margin: 15px 0 8px; color: #7b8796; font-size: 18px; }
-.keypad-display { min-height: 62px; display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border: 1.5px solid #9dbbe8; border-radius: 8px; color: var(--ink); background: #fafdff; font-size: 26px; font-weight: 700; }
-.keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(56px, auto); gap: 8px; margin: 12px 0; }
-.key-button { border: 2px solid var(--button-border); border-radius: 8px; background: #fff; color: #334153; font-size: 19px; font-weight: 650; cursor: pointer; }
-.keypad-bottom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-.keypad-bottom .touch-button { min-height: 56px; padding: 8px; font-size: 18px; }
+.keypad-display { min-height: 78px; display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border: 1.5px solid #9dbbe8; border-radius: 8px; color: var(--ink); background: #fafdff; font-size: 32px; font-weight: 700; }
+.keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(var(--keypad-key-height), auto); gap: 8px; margin: 12px 0; }
+.key-button { border: 2px solid var(--button-border); border-radius: 8px; background: #fff; color: #334153; font-size: 26px; font-weight: 650; cursor: pointer; }
+.keypad-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.keypad-bottom .touch-button { min-height: var(--keypad-key-height); padding: 8px; font-size: 20px; }
 
 .statistics-panel { min-height: 0; display: flex; flex-direction: column; }
 .stats-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin: 18px 0; }
@@ -193,7 +194,6 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
   .recipe-button { min-height: 84px; }
   .metric-card strong { font-size: 36px; }
   .parameter-row { min-height: 87px; }
-  .keypad-grid { grid-auto-rows: minmax(60px, auto); }
   .favorite-slot { min-height: 130px; }
   .all-recipes .touch-button { min-height: 84px; }
   td { height: 52px; }
@@ -209,7 +209,10 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .probe-message { margin: 12px 0 0; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
 .probe-message.success { color: #23733b; }
 .probe-message.error, .keypad-error { color: #a33b32; }
+.virtual-keyboard { --keypad-key-height: clamp(72px, 8.5vh, 92px); }
+.virtual-keyboard fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .virtual-keyboard .keypad-label { display: block; }
+.keypad-variable-name { display: block; height: 26px; line-height: 26px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .virtual-keyboard .keypad-display { width: 100%; margin-top: 8px; text-align: right; }
 .table-status { padding: 24px; text-align: center; }
 .touch-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
@@ -219,8 +222,8 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
   .touch-spinner { animation: none; }
 }
 
-.stepper { display: grid; grid-template-columns: 56px minmax(75px, 1fr) 56px; gap: 6px; max-width: 300px; }
-.stepper .touch-button { min-height: 56px; padding: 0; }
+.stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 6px; }
+.stepper .touch-button { padding: 0; font-size: 24px; }
 
 
 .parameter-head { position: sticky; top: 0; z-index: 1; background: var(--panel); }
@@ -290,4 +293,5 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .statistics-range { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
 .statistics-range label { display: flex; align-items: center; gap: 8px; }
 .statistics-range input { min-height: 48px; padding: 0 12px; font: inherit; }
+.key-button[aria-disabled="true"] { background: #f2f4f7; color: #596579; border-color: var(--button-border-disabled); cursor: default; }
 .statistics-range [role="alert"] { color: var(--status-negative); }

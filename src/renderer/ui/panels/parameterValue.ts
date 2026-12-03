@@ -3,9 +3,13 @@ import type { ParameterMetadata } from '../connection/fieldSignals'
 import type { KeyboardInput } from '../components/keyboardInput'
 import type { ParameterValue, RuntimeParameter } from '../connection/panelApi'
 
-export const parameterLabels: Record<string, string> = {
-  int: messages.typeInteger, float: messages.typeDecimal, bool: messages.typeBoolean, modbus: messages.modbus, tray: messages.typeTray,
-  system: messages.typeSystem, masterModbusStatus: messages.typeModbusStatus, text: messages.typeText,
+const parameterLabels: Record<string, string> = {
+  int: messages.typeInteger, float: messages.typeDecimal, bool: messages.typeBoolean, tray: messages.typeTray,
+  system: messages.typeSystem, text: messages.typeText,
+}
+
+export function parameterTypeLabel(kind: string) {
+  return /modbus/i.test(kind) ? 'modbus\nRegister' : parameterLabels[kind] ?? kind
 }
 
 export function parameterInput(parameter: RuntimeParameter): KeyboardInput | undefined {

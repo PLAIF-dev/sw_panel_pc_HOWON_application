@@ -70,7 +70,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
     if (!update || update.revision <= load.revision) return parameter
     return { ...parameter, value: update.value, trayOffset: update.trayOffset ?? parameter.trayOffset }
   })
-  const pagination = usePagination(load.kind === 'loaded' ? parameters.length : undefined, 5)
+  const pagination = usePagination(load.kind === 'loaded' ? parameters.length : undefined, 8)
   const hasWritableParameters = parameters.some(({ writable }) => writable)
   const editable = connected && canWrite && hasWritableParameters && !saving
   const changes = parameters.flatMap((parameter) => {

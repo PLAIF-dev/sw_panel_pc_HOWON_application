@@ -59,7 +59,6 @@ export function StatisticsPanel({ connected, recipe, read }: {
     <PanelGrid panel="statistics" blocks={{
       'statistics-table': (
         <PanelSection className="statistics-panel" title={messages.dailyStatistics} titleLevel={1}
-          description={messages.statisticsExplanation}
           detail={<div className="stats-recipe">
             <small>{messages.statisticsRecipe}</small>
             <button type="button" onClick={event => event.currentTarget.focus()}>{recipeName}</button>

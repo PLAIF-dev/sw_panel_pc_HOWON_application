@@ -66,9 +66,6 @@ export function FavoriteSettingsSection({
           )}
         </div>
       )}
-      description={draft
-        ? messages.reorderInstructions
-        : messages.favoriteLimitHint}
     >
       <div className="favorite-slots">
         {Array.from({ length: maxFavoriteRecipes }, (_, index) => {

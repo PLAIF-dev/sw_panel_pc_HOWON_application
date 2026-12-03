@@ -162,8 +162,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
     <PanelGrid panel="parameters" onBlur={cancelEditOnBlur} blocks={{
       'parameter-editor': (
         <PanelSection className="parameter-panel" title={messages.runtimeParameters} titleLevel={1}
-          titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}
-          description={scope === 'idle' ? messages.nextRunParameterInstructions : messages.runtimeParameterInstructions}>
+          titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}>
           {!connected && <p className="empty-note">{messages.checkApiInSettings}</p>}
           {connected && !recipeId && <p className="empty-note">{messages.selectRecipeInMonitor}</p>}
           {connected && recipeId && !scope && <p className="empty-note" role="status">{messages.parameterRunStatePending}</p>}

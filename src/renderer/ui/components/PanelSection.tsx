@@ -8,7 +8,6 @@ type PanelSectionProps = {
   titleLevel?: 1 | 2
   titleAccessory?: ReactNode
   detail?: ReactNode
-  description?: string
   overlay?: string
   children: ReactNode
 }
@@ -20,7 +19,6 @@ export function PanelSection({
   titleLevel = 2,
   titleAccessory,
   detail,
-  description,
   overlay,
   children,
 }: PanelSectionProps) {
@@ -36,7 +34,6 @@ export function PanelSection({
           </div>
           {detail}
         </div>
-        {description && <p className="panel-description">{description}</p>}
         {children}
       </div>
       {overlay && (

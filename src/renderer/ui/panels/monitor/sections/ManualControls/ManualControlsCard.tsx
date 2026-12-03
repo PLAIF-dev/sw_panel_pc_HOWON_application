@@ -27,8 +27,10 @@ export function ManualControlsCard({
   const mixed = known && left !== right
   const status = pending ? messages.handGuidePending : !known ? messages.awaitingStatus
     : mixed ? messages.handGuideMixed : enabled ? messages.on : messages.off
+  const allBlocked = reason !== null && magnetReason !== null
+  const overlay = allBlocked && !pending && magnetPending.size === 0 ? reason : undefined
   return (
-    <PanelSection className="manual-panel" title={messages.manualControls}>
+    <PanelSection className="manual-panel" title={messages.manualControls} overlay={overlay}>
       <TouchButton className="hand-guide-button" busy={pending} disabled={reason !== null} selected={enabled}
         title={error ?? reason ?? status} onClick={onToggle}>
         {enabled || mixed ? messages.disableHandGuiding : messages.enableHandGuiding}

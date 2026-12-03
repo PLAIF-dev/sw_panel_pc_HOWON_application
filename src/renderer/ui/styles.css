@@ -133,9 +133,9 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .value-field[aria-expanded="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 30%, transparent); }
 .change-state { color: #526174; }
 .change-state.changed { color: #935014; font-weight: 750; }
-.parameter-footer { display: flex; align-items: center; flex: none; flex-wrap: wrap; gap: 1rem; min-height: 104px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); color: #687687; font-size: 18px; }
+.parameter-footer { display: flex; align-items: center; flex: none; flex-wrap: wrap; gap: 12px 24px; min-height: 104px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); color: #687687; font-size: 18px; }
 .parameter-footer small { display: block; color: #98a1ad; }
-.parameter-footer > div { display: flex; align-self: stretch; gap: 9px; margin-inline-start: auto; }
+.parameter-footer > div { display: flex; align-self: stretch; gap: 1rem; margin-inline-start: auto; }
 .parameter-action-divider { margin-block: 8px; border-inline-start: 1px solid var(--line); }
 .parameter-footer .touch-button { min-width: 118px; height: 100%; }
 .parameter-footer .parameter-edit-action { min-width: 180px; }

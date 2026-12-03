@@ -1,0 +1,78 @@
+export type DateRange = { start: string; end: string }
+export type DailyStatistics = {
+  date: string
+  production: number
+  errors: number
+  averageSeconds: number | null
+  minSeconds: number | null
+  maxSeconds: number | null
+}
+export type HistoryRun = { runId: string; startedAt: string; completedAt?: string | null; status: string; success: boolean | null }
+export type CycleLog = { id: string; runId: string; timestamp: string; data?: { event?: unknown; cycle?: unknown } | null }
+
+const day = 86_400_000
+const kstOffset = 9 * 3_600_000
+export function koreanDate(time = Date.now()) {
+  return new Date(time + kstOffset).toISOString().slice(0, 10)
+}
+export function defaultRange(): DateRange {
+  const now = Date.now()
+  return { start: koreanDate(now - 6 * day), end: koreanDate(now) }
+}
+export function dateBounds(range: DateRange) {
+  return { from: Date.parse(range.start + 'T00:00:00+09:00'), to: Date.parse(range.end + 'T23:59:59.999+09:00') }
+}
+export function validRange(range: DateRange) {
+  const { from, to } = dateBounds(range)
+  return Number.isFinite(from) && Number.isFinite(to) && koreanDate(from) === range.start &&
+    koreanDate(to) === range.end && from <= to && to - from < 30 * day && range.end <= koreanDate()
+}
+
+export function aggregateDailyStatistics(range: DateRange, runs: HistoryRun[], logs: CycleLog[]): DailyStatistics[] {
+  const rows = new Map<string, DailyStatistics>()
+  const { from, to } = dateBounds(range)
+  for (let time = to; time >= from; time -= day) {
+    const date = koreanDate(time)
+    rows.set(date, { date, production: 0, errors: 0, averageSeconds: null, minSeconds: null, maxSeconds: null })
+  }
+  const completed = new Map<string, DailyStatistics>()
+  for (const run of new Map(runs.map(run => [run.runId, run])).values()) {
+    const row = rows.get(koreanDate(Date.parse(run.startedAt)))
+    if (!row) continue
+    if (run.status === 'error') row.errors++
+    if (run.status === 'completed' && run.success === true) {
+      row.production++
+      completed.set(run.runId, row)
+    }
+  }
+
+  const cycles = new Map<string, { row: DailyStatistics; start?: number; end?: number; ambiguous?: boolean }>()
+  const seen = new Set<string>()
+  for (const log of logs) {
+    const row = completed.get(log.runId)
+    const { event, cycle } = log.data ?? {}
+    if (!row || seen.has(log.id) || (event !== 'cycle-start' && event !== 'cycle-end')) continue
+    if (typeof cycle !== 'number' && (typeof cycle !== 'string' || !cycle.trim())) continue
+    seen.add(log.id)
+    const key = JSON.stringify([log.runId, cycle])
+    const pair = cycles.get(key) ?? { row }
+    const boundary = event === 'cycle-start' ? 'start' : 'end'
+    if (pair[boundary] !== undefined) pair.ambiguous = true
+    pair[boundary] = Date.parse(log.timestamp)
+    cycles.set(key, pair)
+  }
+  const totals = new Map<string, { seconds: number; count: number }>()
+  for (const { row, start, end, ambiguous } of cycles.values()) {
+    if (ambiguous || start === undefined || end === undefined) continue
+    const seconds = (end - start) / 1000
+    if (!Number.isFinite(seconds) || seconds < 0) continue
+    row.minSeconds = Math.min(row.minSeconds ?? seconds, seconds)
+    row.maxSeconds = Math.max(row.maxSeconds ?? seconds, seconds)
+    const total = totals.get(row.date) ?? { seconds: 0, count: 0 }
+    total.seconds += seconds
+    total.count++
+    totals.set(row.date, total)
+    row.averageSeconds = total.seconds / total.count
+  }
+  return [...rows.values()]
+}

@@ -1,0 +1,63 @@
+import { createMockStatistics } from '../src/renderer/ui/connection/transports/mockStatistics.ts'
+import { URL } from 'node:url'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { aggregateDailyStatistics, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
+import { readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
+
+const range = { start: '2025-12-01', end: '2025-12-02' }
+const startedAt = '2025-12-02T23:59:50+09:00'
+const timestamp = seconds => new Date(Date.parse(startedAt) + seconds * 1000).toISOString()
+function run(runId, status = 'completed') {
+  return { runId, status, success: status === 'completed', startedAt, completedAt: timestamp(110) }
+}
+function log(runId, event, seconds, cycle = 1) {
+  return { id: [runId, event, seconds, cycle].join('-'), runId, timestamp: timestamp(seconds), data: { cycle, event } }
+}
+test('시작일에 귀속하고 정상 완료와 오류만 집계하며 없는 날을 채운다', () => {
+  const runs = [run('a'), run('b'), run('c'), run('d', 'error'), run('e', 'userStopped'), run('f', 'interrupted'), run('g', 'paused')]
+  const logs = [
+    log('a', 'cycle-start', 0), log('a', 'cycle-end', 80), log('a', 'cycle-end', 80),
+    log('b', 'cycle-end', 100), log('b', 'cycle-start', 0), log('c', 'cycle-start', 0),
+    log('d', 'cycle-start', 0), log('d', 'cycle-end', 50),
+  ]
+  const rows = aggregateDailyStatistics(range, [...runs, runs[0]], logs)
+  assert.deepEqual(rows, [
+    { date: range.end, production: 3, errors: 1, averageSeconds: 90, minSeconds: 80, maxSeconds: 100 },
+    { date: range.start, production: 0, errors: 0, averageSeconds: null, minSeconds: null, maxSeconds: null },
+  ])
+})
+test('한 실행의 반복 사이클과 잘못된 경계를 구별한다', () => {
+  const logs = [1, 2, 3, 4].flatMap(cycle => [log('a', 'cycle-start', 2, cycle), log('a', 'cycle-end', cycle + 2, cycle)])
+  logs.push(log('a', 'cycle-start', 0, 3), log('a', 'cycle-start', 1, 4))
+  logs.push(log('a', 'cycle-start', 9, 5), log('a', 'cycle-end', 1, 5))
+  const [row] = aggregateDailyStatistics(range, [run('a')], logs)
+  assert.deepEqual([row.production, row.averageSeconds, row.minSeconds, row.maxSeconds], [1, 1.5, 1, 2])
+})
+test('이력과 CT 로그 페이지를 끝까지 읽고 자정 이후 이벤트를 포함한다', async () => {
+  const paths = []
+  const pages = [
+    { items: [run('d', 'error')], hasNext: true }, { items: [run('a')], hasNext: false },
+    { items: [log('a', 'cycle-start', 0)], hasMore: true }, { items: [log('a', 'cycle-end', 80)], hasMore: false },
+  ]
+  const [row] = await readStatistics('a/b', range, async path => {
+    paths.push(new URL(path, 'http://mock'))
+    return { json: async () => pages.shift() }
+  })
+  assert.equal(paths[1].searchParams.get('page'), '2')
+  assert.equal(paths[0].searchParams.get('recipeId'), 'a/b')
+  assert.equal(paths[3].searchParams.get('after'), timestamp(0))
+  assert.ok(Date.parse(paths[2].searchParams.get('to')) > Date.parse(timestamp(80)))
+  assert.deepEqual([row.production, row.errors, row.averageSeconds], [1, 1, 80])
+})
+test('날짜 범위는 양 끝 포함 30일까지 허용한다', () => {
+  assert.ok(validRange({ start: '2025-12-01', end: '2025-12-30' }))
+  assert.equal(validRange({ start: '2025-12-01', end: '2025-12-31' }), false)
+  assert.equal(validRange({ start: '2025-12-02', end: '2025-12-01' }), false)
+})
+test('첨부 샘플의 두 로딩 구간을 전체 CT 3초 한 건으로 집계한다', () => {
+  const read = createMockStatistics(Date.parse(startedAt))
+  const [row] = read('mock-recipe', range)
+  assert.deepEqual([row.production, row.errors, row.averageSeconds, row.minSeconds, row.maxSeconds], [1, 1, 3, 3, 3])
+  assert.equal(read('mock-secondary-recipe', range)[0].production, 0)
+})

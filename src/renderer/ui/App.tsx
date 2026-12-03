@@ -108,7 +108,8 @@ export default function App({ transport, storagePrefix = '' }: {
     {
       id: 'statistics',
       label: messages.statisticsTab,
-      content: <StatisticsPanel connected={connected} selectedRecipe={selected?.name} />,
+      content: <StatisticsPanel key={JSON.stringify([address?.baseUrl, selectedId, connected])}
+        connected={connected} recipe={selected} read={session.readDailyStatistics} />,
     },
     {
       id: 'settings',

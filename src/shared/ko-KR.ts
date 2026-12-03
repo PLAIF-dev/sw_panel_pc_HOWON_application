@@ -258,7 +258,11 @@ export const messages = {
   dailyStatistics: "일자별 통계",
   statisticsExplanation: "생산량과 사이클 타임은 정상 완료 건만 집계합니다.",
   statisticsRecipe: "대상 레시피",
-  statisticsPending: "표시할 통계가 없습니다.",
+  loadingStatistics: "일별 실적 조회 중…",
+  queryStatistics: "조회",
+  startDate: "시작일",
+  endDate: "종료일",
+  invalidStatisticsRange: "오늘까지 최대 30일을 시작일 순서로 선택하세요.",
   checkServerAddress: "서버 주소를 확인해 주세요",
   awaitingConnection: "연결 대기",
 } as const

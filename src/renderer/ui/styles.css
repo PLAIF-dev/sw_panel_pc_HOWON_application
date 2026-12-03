@@ -297,3 +297,8 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .parameter-row > span { overflow-wrap: anywhere; }
 .server-settings, .keypad-panel { overflow-y: auto; }
 .server-settings > .panel-content > * { flex-shrink: 0; }
+
+.statistics-range { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.statistics-range label { display: flex; align-items: center; gap: 8px; }
+.statistics-range input { min-height: 48px; padding: 0 12px; font: inherit; }
+.statistics-range [role="alert"] { color: var(--status-negative); }

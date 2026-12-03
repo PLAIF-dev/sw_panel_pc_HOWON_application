@@ -58,6 +58,7 @@ export function usePanelSession(
       toggleHandGuide: () => session.current?.toggleHandGuide(),
       setMagnet: (...args: Parameters<PanelSession['setMagnet']>) => session.current?.setMagnet(...args),
       executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
+      readDailyStatistics: async (...args: Parameters<PanelSession['readDailyStatistics']>) => activeSession().readDailyStatistics(...args),
       readParameters: async (...args: Parameters<PanelSession['readParameters']>) => activeSession().readParameters(...args),
       saveParameters: async (...args: Parameters<PanelSession['saveParameters']>) => activeSession().saveParameters(...args),
     }

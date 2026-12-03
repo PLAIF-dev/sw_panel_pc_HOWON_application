@@ -1,3 +1,4 @@
+import { createMockStatistics } from './mockStatistics'
 import { messages } from '../../../../shared/ko-KR'
 import { mockFieldMapping } from '../fieldSignals'
 import { magnetInputs } from '../magnetFeedback'
@@ -79,6 +80,7 @@ type RunListener = (recipeId: string, event: string, payload: unknown) => void
 
 function createMockServer() {
   return {
+    statistics: createMockStatistics(Date.now()),
     run: null as RunningRecipe | null,
     mode: 'manual' as ControlMode,
     globalSpeed: 0.8,
@@ -129,6 +131,11 @@ export function createMockPanelTransport(): PanelTransportFactory {
       }
 
       return {
+        async readDailyStatistics(id, range, requestSignal) {
+          signal.throwIfAborted()
+          requestSignal.throwIfAborted()
+          return server.statistics(id, range)
+        },
         async version() {
           signal.throwIfAborted()
           return messages.mockServer

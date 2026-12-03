@@ -15,8 +15,6 @@ function parseControlMode(data: { mode?: unknown } | null): ControlMode {
   return data.mode
 }
 
-const PROXY_STATUS_ORIGIN = 'http://192.168.7.146:3001'
-
 type RecipeParameter = {
   id: string
   kind: string
@@ -62,9 +60,9 @@ function recipeParameterValue(parameter: RecipeParameter, value: ParameterChange
 }
 
 export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelApi {
-  async function request(path: string, options: NonNullable<Parameters<typeof fetch>[1]> = {}, timeout = 5000, origin = baseUrl) {
+  async function request(path: string, options: NonNullable<Parameters<typeof fetch>[1]> = {}, timeout = 5000) {
     const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(timeout), ...(options.signal ? [options.signal] : [])])
-    const response = await fetch(`${origin}/api${path}`, {
+    const response = await fetch(`${baseUrl}/api${path}`, {
       ...options,
       signal: requestSignal,
       headers: { Accept: 'application/json', ...options.headers },
@@ -79,8 +77,8 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
     return response
   }
 
-  async function get<T>(path: string, origin?: string): Promise<T> {
-    return (await request(path, undefined, undefined, origin)).json() as Promise<T>
+  async function get<T>(path: string): Promise<T> {
+    return (await request(path)).json() as Promise<T>
   }
 
   function send(
@@ -235,7 +233,7 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       if (result?.success !== true) throw new Error(result?.message || messages.magnetFailed)
     },
     async proxyStatus(): Promise<RobotProxyStatus> {
-      const data = await get<{ connected?: boolean; state?: string }>('/proxy/robot-state-stream/status', PROXY_STATUS_ORIGIN)
+      const data = await get<{ connected?: boolean; state?: string }>('/proxy/robot-state-stream/status')
       if (typeof data?.connected !== 'boolean') throw new Error(messages.invalidProxyResponse)
       if (data.connected) return 'connected'
       switch (data.state) {

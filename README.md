@@ -17,6 +17,18 @@ pnpm dev
 
 The renderer is React + TypeScript and the desktop shell uses Electron with a context-isolated preload. In 설정, enter the server IPv4 address and port. API 연결 테스트 checks the draft address, and 저장하고 연결 makes it the active target.
 
+## 서버 연결 상태
+
+```mermaid
+flowchart LR
+    Settings["설정 · 저장하고 연결"] --> Session["선택한 IP·포트의 세션"]
+    Session --> HTTP["HTTP · 프록시 상태 조회"]
+    Session --> Hub["SignalR · 로봇 상태 구독"]
+    HTTP -->|"초기 상태"| Proxy["로봇 프록시 상태"]
+    Hub -->|"상태 변경"| Proxy
+    Proxy --> GNB["상단 · 서버 연결"]
+```
+
 ## React Developer Tools
 
 Install [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi) in Google Chrome. `pnpm dev` loads the extension from your local Chrome profiles. Press `F12` in the Electron window to open DevTools and select **Components** or **Profiler**. If the tabs are hidden, open the **More tabs** (`»`) menu.

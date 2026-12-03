@@ -34,6 +34,7 @@ export type PanelSession = {
   toggleHandGuide: () => Promise<void>
   setMagnet: (arm: RobotArm, enabled: boolean) => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
+  readProductionSummary: PanelApi['readProductionSummary']
   readDailyStatistics: PanelApi['readDailyStatistics']
   readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
   saveParameters: (recipeId: string, scope: ParameterScope, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
@@ -85,7 +86,7 @@ export function createPanelSession(
       report({ appliedSpeed: null })
     }
   }, (robotControl) => report({ robotControl }))
-  const magnetFeedback = createMagnetFeedbackMonitor(hubs.systemParameter, (feedback) => report({ magnetFeedback: feedback }))
+  const magnetFeedback = createMagnetFeedbackMonitor(hubs.systemParameter, (feedback, online) => report({ magnetFeedback: feedback, magnetStreamOnline: online }))
 
   function report(update: Partial<ServerConnectionSnapshot>) {
     if (abort.signal.aborted) return
@@ -623,6 +624,7 @@ export function createPanelSession(
         }
       }
     },
+    readProductionSummary: api.readProductionSummary,
     readDailyStatistics: api.readDailyStatistics,
     async readParameters(recipeId, scope, signal) {
       await parameterWrite

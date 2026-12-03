@@ -3,7 +3,7 @@ import { signalLabels } from '../../connection/fieldSignals'
 import { getActiveRuns, handGuideUnavailableReason, magnetUnavailableReason } from '../../connection/recipeCommands'
 import type { RobotArm } from '../../connection/magnetFeedback'
 import { PanelSection } from '../../components/PanelSection'
-import type { ControlMode, Recipe, RecipeCommand } from '../../connection/panelApi'
+import type { ControlMode, PanelApi, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
 import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../../serverConnection'
 import { controlModeUnavailableReason, favoritesNotice, recipeExecutionBlockedReasons } from './monitorAvailability'
@@ -32,6 +32,7 @@ type MonitorViewProps = {
   connection: ServerConnectionSnapshot
   favorites: Recipe[]
   selectedRecipe: Recipe | null
+  readSummary: PanelApi['readProductionSummary']
   serverKey?: string
   onToggleHandGuide: () => void
   onSetMagnet: (arm: RobotArm, enabled: boolean) => void
@@ -41,7 +42,7 @@ type MonitorViewProps = {
 }
 
 export function MonitorView({
-  connection, favorites, selectedRecipe, serverKey, onToggleHandGuide, onSetMagnet, onModeChange, onCommand, onSelectRecipe,
+  connection, favorites, selectedRecipe, readSummary, serverKey, onToggleHandGuide, onSetMagnet, onModeChange, onCommand, onSelectRecipe,
 }: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
   const { runs } = connection
@@ -64,6 +65,13 @@ export function MonitorView({
             error={connection.modeChangeError} onChange={onModeChange} />
           <FavoriteRecipesCard recipes={favorites} selectedId={selectedId} connected={connection.state === 'connected'}
             notice={favoritesNotice(connection)} onSelect={onSelectRecipe} />
+          <ProductionSummaryCard key={JSON.stringify([serverKey, selectedId, connection.state === 'connected'])}
+            recipe={selectedRecipe} connected={connection.state === 'connected'} read={readSummary}
+            runState={selectedId ? runs?.get(selectedId) : undefined} />
+        </div>
+      ),
+      'monitor-production': (
+        <div className="column-stack">
           <RecipeExecutionCard
             key={JSON.stringify([serverKey, selectedId, connection.state === 'connected'])}
             selectedId={selectedId}
@@ -77,17 +85,14 @@ export function MonitorView({
             error={connection.commandError}
             onCommand={onCommand}
           />
-        </div>
-      ),
-      'monitor-production': (
-        <div className="column-stack right-column">
-          <ProductionSummaryCard recipeName={selectedRecipe?.name} />
           <ManualControlsCard
             handGuide={connection.robotControl}
             reason={handGuideUnavailableReason(connection)}
             pending={connection.handGuidePending}
             error={connection.handGuideError}
             onToggle={onToggleHandGuide}
+            magnetConnected={connection.state === 'connected' && connection.proxy === 'connected' &&
+              connection.robotControl.connection === 'connected' && connection.magnetStreamOnline}
             magnetFeedback={connection.magnetFeedback}
             magnetPending={connection.magnetPending}
             magnetErrors={connection.magnetErrors}

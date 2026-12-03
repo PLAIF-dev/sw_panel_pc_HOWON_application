@@ -1,4 +1,4 @@
-import { aggregateDailyStatistics, type CycleLog, type DateRange, type HistoryRun } from '../dailyStatistics.ts'
+import { aggregateDailyStatistics, koreanDate, measuredCycles, type CycleLog, type DateRange, type HistoryRun } from '../dailyStatistics.ts'
 
 // 첨부 레시피의 PL20·PL30 timeWait(각 1500ms)를 실행한 단순 로그 예시.
 const events = [
@@ -17,7 +17,16 @@ export function createMockStatistics(now: number) {
   const logs: CycleLog[] = events.map(([offset, event], i) => ({
     id: String(i), runId: 'sample', timestamp: iso(offset), data: { event, cycle: 1 },
   }))
-  return (recipeId: string, range: DateRange) => recipeId === 'mock-recipe'
+  const daily = (recipeId: string, range: DateRange) => recipeId === 'mock-recipe'
     ? aggregateDailyStatistics(range, runs, logs)
     : aggregateDailyStatistics(range, [], [])
+  return {
+    daily,
+    summary(recipeId: string) {
+      const today = koreanDate()
+      const [row] = daily(recipeId, { start: today, end: today })
+      const latest = recipeId === 'mock-recipe' ? [...measuredCycles(logs)].at(-1) : null
+      return { production: row.production, errors: row.errors, latestSeconds: latest?.seconds ?? null }
+    },
+  }
 }

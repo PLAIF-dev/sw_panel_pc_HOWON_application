@@ -7,13 +7,14 @@ import { TouchButton } from '../../../../components/TouchButton'
 const magnetArms = [['left', messages.leftMagnet], ['right', messages.rightMagnet]] as const
 
 export function ManualControlsCard({
-  handGuide, reason, pending, error, onToggle, magnetFeedback, magnetPending, magnetErrors, magnetReason, onSetMagnet,
+  handGuide, reason, pending, error, onToggle, magnetConnected, magnetFeedback, magnetPending, magnetErrors, magnetReason, onSetMagnet,
 }: {
   handGuide: RobotControlState
   reason: string | null
   pending: boolean
   error: string | null
   onToggle: () => void
+  magnetConnected: boolean
   magnetFeedback: MagnetFeedback
   magnetPending: ReadonlySet<RobotArm>
   magnetErrors: Readonly<Partial<Record<RobotArm, string>>>
@@ -28,28 +29,22 @@ export function ManualControlsCard({
     : mixed ? messages.handGuideMixed : enabled ? messages.on : messages.off
   return (
     <PanelSection className="manual-panel" title={messages.manualControls}>
-      <div className="guided-control">
-        <b>{messages.handGuiding}</b>
-        <TouchButton busy={pending} disabled={reason !== null} selected={enabled}
-          title={error ?? reason ?? status} onClick={onToggle}>
-          {enabled || mixed ? messages.disableHandGuiding : messages.enableHandGuiding}
-        </TouchButton>
-      </div>
+      <TouchButton className="hand-guide-button" busy={pending} disabled={reason !== null} selected={enabled}
+        title={error ?? reason ?? status} onClick={onToggle}>
+        {enabled || mixed ? messages.disableHandGuiding : messages.enableHandGuiding}
+      </TouchButton>
       <span className="hand-guide-message" role={error ? 'alert' : 'status'}>{error ?? reason ?? status}</span>
       <div className="magnet-grid">
         {magnetArms.map(([arm, label]) => {
           const feedback = magnetFeedback[arm]
           const busy = magnetPending.has(arm)
           const error = magnetErrors[arm]
-          const status = feedback === null ? messages.magnetStatusUnknown : feedback ? messages.magnetOn : messages.magnetOff
           const disabled = busy || magnetReason !== null
           return (
             <PanelCard className="magnet-card" key={arm} title={magnetReason ?? undefined} aria-busy={busy}>
               <div className="magnet-card-heading">
                 <b>{label}</b>
-                <small className="magnet-status" role="status">
-                  {status}{busy && ` · ${messages.magnetPending}`}
-                </small>
+                {!magnetConnected && <small className="magnet-status" role="status">{messages.disconnected}</small>}
               </div>
               <div className="magnet-actions" role="group" aria-label={label}>
                 <TouchButton disabled={disabled || feedback === true} selected={feedback === true}

@@ -7,6 +7,7 @@ export type DailyStatistics = {
   minSeconds: number | null
   maxSeconds: number | null
 }
+export type ProductionSummary = { production: number; errors: number; latestSeconds: number | null }
 export type HistoryRun = { runId: string; startedAt: string; completedAt?: string | null; status: string; success: boolean | null }
 export type CycleLog = { id: string; runId: string; timestamp: string; data?: { event?: unknown; cycle?: unknown } | null }
 
@@ -46,26 +47,10 @@ export function aggregateDailyStatistics(range: DateRange, runs: HistoryRun[], l
     }
   }
 
-  const cycles = new Map<string, { row: DailyStatistics; start?: number; end?: number; ambiguous?: boolean }>()
-  const seen = new Set<string>()
-  for (const log of logs) {
-    const row = completed.get(log.runId)
-    const { event, cycle } = log.data ?? {}
-    if (!row || seen.has(log.id) || (event !== 'cycle-start' && event !== 'cycle-end')) continue
-    if (typeof cycle !== 'number' && (typeof cycle !== 'string' || !cycle.trim())) continue
-    seen.add(log.id)
-    const key = JSON.stringify([log.runId, cycle])
-    const pair = cycles.get(key) ?? { row }
-    const boundary = event === 'cycle-start' ? 'start' : 'end'
-    if (pair[boundary] !== undefined) pair.ambiguous = true
-    pair[boundary] = Date.parse(log.timestamp)
-    cycles.set(key, pair)
-  }
   const totals = new Map<string, { seconds: number; count: number }>()
-  for (const { row, start, end, ambiguous } of cycles.values()) {
-    if (ambiguous || start === undefined || end === undefined) continue
-    const seconds = (end - start) / 1000
-    if (!Number.isFinite(seconds) || seconds < 0) continue
+  for (const { runId, seconds } of measuredCycles(logs)) {
+    const row = completed.get(runId)
+    if (!row) continue
     row.minSeconds = Math.min(row.minSeconds ?? seconds, seconds)
     row.maxSeconds = Math.max(row.maxSeconds ?? seconds, seconds)
     const total = totals.get(row.date) ?? { seconds: 0, count: 0 }
@@ -75,4 +60,28 @@ export function aggregateDailyStatistics(range: DateRange, runs: HistoryRun[], l
     row.averageSeconds = total.seconds / total.count
   }
   return [...rows.values()]
+}
+
+// CT 표본은 같은 실행·사이클의 시작과 종료가 각각 한 번 확인된 경우에만 유효하다.
+export function* measuredCycles(logs: CycleLog[]) {
+  const cycles = new Map<string, { runId: string; start?: number; end?: number; ambiguous?: boolean }>()
+  const seen = new Set<string>()
+  for (const log of logs) {
+    const { event, cycle } = log.data ?? {}
+    if (seen.has(log.id) || (event !== 'cycle-start' && event !== 'cycle-end')) continue
+    if (typeof cycle !== 'number' && (typeof cycle !== 'string' || !cycle.trim())) continue
+    seen.add(log.id)
+    const key = JSON.stringify([log.runId, cycle])
+    const pair = cycles.get(key) ?? { runId: log.runId }
+    const boundary = event === 'cycle-start' ? 'start' : 'end'
+    if (pair[boundary] !== undefined) pair.ambiguous = true
+    pair[boundary] = Date.parse(log.timestamp)
+    cycles.set(key, pair)
+  }
+  for (const { runId, start, end, ambiguous } of cycles.values()) {
+    if (ambiguous || start === undefined || end === undefined) continue
+    const seconds = (end - start) / 1000
+    if (!Number.isFinite(seconds) || seconds < 0) continue
+    yield { runId, end, seconds }
+  }
 }

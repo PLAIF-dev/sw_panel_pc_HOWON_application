@@ -187,7 +187,6 @@ export const messages = {
   latestCycleTime: "최근 사이클 타임",
   unitSeconds: "초",
   productionMonitor: "생산 모니터",
-  selectedRecipe: "선택 레시피",
   unselected: "미선택",
   runPhaseStatus: (state: string, phase: string) => `${state} · 현재 작업 페이즈 ${phase}`,
   noProductionData: "생산 데이터 없음",

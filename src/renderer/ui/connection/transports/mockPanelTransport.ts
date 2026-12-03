@@ -131,10 +131,15 @@ export function createMockPanelTransport(): PanelTransportFactory {
       }
 
       return {
+        async readProductionSummary(id, requestSignal) {
+          signal.throwIfAborted()
+          requestSignal.throwIfAborted()
+          return server.statistics.summary(id)
+        },
         async readDailyStatistics(id, range, requestSignal) {
           signal.throwIfAborted()
           requestSignal.throwIfAborted()
-          return server.statistics(id, range)
+          return server.statistics.daily(id, range)
         },
         async version() {
           signal.throwIfAborted()

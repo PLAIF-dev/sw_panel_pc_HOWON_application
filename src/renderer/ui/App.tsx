@@ -75,6 +75,7 @@ export default function App({ transport, storagePrefix = '' }: {
       label: messages.monitorTab,
       content: (
         <MonitorView
+          readSummary={session.readProductionSummary}
           connection={connection}
           favorites={favorites}
           serverKey={address?.baseUrl}

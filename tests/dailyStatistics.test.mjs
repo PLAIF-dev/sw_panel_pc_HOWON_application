@@ -3,7 +3,7 @@ import { URL } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregateDailyStatistics, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
-import { readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
+import { readProductionSummary, readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
 
 const range = { start: '2025-12-01', end: '2025-12-02' }
 const startedAt = '2025-12-02T23:59:50+09:00'
@@ -56,8 +56,40 @@ test('날짜 범위는 양 끝 포함 30일까지 허용한다', () => {
   assert.equal(validRange({ start: '2025-12-02', end: '2025-12-01' }), false)
 })
 test('첨부 샘플의 두 로딩 구간을 전체 CT 3초 한 건으로 집계한다', () => {
-  const read = createMockStatistics(Date.parse(startedAt))
+  const read = createMockStatistics(Date.parse(startedAt)).daily
   const [row] = read('mock-recipe', range)
   assert.deepEqual([row.production, row.errors, row.averageSeconds, row.minSeconds, row.maxSeconds], [1, 1, 3, 3, 3])
   assert.equal(read('mock-secondary-recipe', range)[0].production, 0)
+})
+
+test('오늘 수량은 시작일 기준, 최근 CT는 날짜와 무관하게 마지막 유효 종료 기준', async () => {
+  const now = new Date().toISOString()
+  const old = run('old')
+  const today = [run('ok'), run('bad', 'error'), run('stop', 'userStopped')]
+    .map(item => ({ ...item, startedAt: now }))
+  const logs = [log('old', 'cycle-start', 0), log('old', 'cycle-end', 20),
+    log('old', 'cycle-start', 30, 2), log('old', 'cycle-end', 40, 2)]
+  const summary = await readProductionSummary('selected', async path => {
+    const url = new URL(path, 'http://mock')
+    const params = url.searchParams
+    let data
+    if (url.pathname === '/recipe-runs') data = { items: today, hasNext: false }
+    else if (url.pathname === '/recipe-runs/bad') data = today[1]
+    else if (url.pathname === '/recipe-runs/old') data = old
+    else if (params.get('runId') === 'old') data = { items: logs, hasMore: false }
+    else {
+      assert.equal(params.get('recipeId'), 'selected')
+      assert.equal(params.get('order'), 'desc')
+      data = params.has('to') ? { items: logs.toReversed(), hasMore: false }
+        : { items: [log('bad', 'cycle-end', 90)], hasMore: true }
+    }
+    return { json: async () => data }
+  })
+  assert.deepEqual(summary, { production: 1, errors: 1, latestSeconds: 10 })
+})
+
+test('모의 생산 모니터는 선택 레시피별로 집계하고 CT가 없으면 null을 반환한다', () => {
+  const stats = createMockStatistics(Date.parse(startedAt))
+  assert.deepEqual(stats.summary('mock-recipe'), { production: 0, errors: 0, latestSeconds: 3 })
+  assert.deepEqual(stats.summary('mock-secondary-recipe'), { production: 0, errors: 0, latestSeconds: null })
 })

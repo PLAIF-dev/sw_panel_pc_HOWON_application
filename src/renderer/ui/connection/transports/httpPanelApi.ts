@@ -1,4 +1,4 @@
-import { readStatistics } from './readStatistics'
+import { readProductionSummary, readStatistics } from './readStatistics'
 import { messages } from '../../../../shared/ko-KR'
 import type { RobotProxyStatus } from '../../robotProxyStatus'
 import { HttpResponseError, type PanelApi, type ControlMode, type ParameterChange, type Recipe, type RecipeCommand, type RunningRecipe, type RuntimeParameter } from '../panelApi'
@@ -113,6 +113,7 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
   }
 
   return {
+    readProductionSummary: (id, signal) => readProductionSummary(id, path => request(path, { signal })),
     readDailyStatistics: (id, range, signal) => readStatistics(id, range, path => request(path, { signal })),
     async version() {
       const data = await get<{ version?: string }>('/version')

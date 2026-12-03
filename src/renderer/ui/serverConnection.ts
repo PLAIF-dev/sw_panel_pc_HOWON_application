@@ -33,6 +33,7 @@ export type ServerConnectionSnapshot = {
   robotControl: RobotControlState
   handGuidePending: boolean
   handGuideError: string | null
+  magnetStreamOnline: boolean
   magnetFeedback: MagnetFeedback
   magnetPending: ReadonlySet<RobotArm>
   magnetErrors: Readonly<Partial<Record<RobotArm, string>>>
@@ -64,6 +65,7 @@ export const initialConnection: ServerConnectionSnapshot = {
   robotControl: unknownRobotControlState,
   handGuidePending: false,
   handGuideError: null,
+  magnetStreamOnline: false,
   magnetFeedback: unknownMagnetFeedback,
   magnetPending: new Set(),
   magnetErrors: {},

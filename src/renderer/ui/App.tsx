@@ -134,6 +134,7 @@ export default function App({ transport, storagePrefix = '' }: {
       onTabChange={changeTab}
       connectionState={connection.state}
       proxy={connection.proxy}
+      robotConnection={connection.robotControl.connection}
       fieldSignals={connection.fieldSignals}
     />
   )

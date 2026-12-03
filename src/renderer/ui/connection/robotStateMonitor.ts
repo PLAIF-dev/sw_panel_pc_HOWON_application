@@ -52,7 +52,12 @@ export function createRobotStateMonitor(
     if (!enabled || hub.state !== 'Connected') return
     const next = { ...control }
     if (typeof event?.emergencyStop === 'boolean') next.emergencyStop = event.emergencyStop
-    if (event?.maraState != null) next.controlManagerEnabled = event.maraState === 'MARA_STATE_IDLE'
+    if (event?.maraState != null) {
+      const { maraState } = event
+      next.controlManagerEnabled = maraState === 'MARA_STATE_IDLE'
+      next.connection = maraState === 'MARA_STATE_OFFLINE' ? 'disconnected'
+        : maraState === 'MARA_STATE_IDLE' || maraState === 'MARA_STATE_DEACTIVATED' ? 'connected' : 'unknown'
+    }
     if (Array.isArray(event?.robotFlagStates)) {
       for (const flag of event.robotFlagStates) {
         if (flag?.flagType !== 'FLAG_TYPE_HAND_GUIDING' || typeof flag.value !== 'boolean') continue
@@ -60,7 +65,7 @@ export function createRobotStateMonitor(
         if (flag.robotType === 'ROBOT_TYPE_RIGHT') next.right = flag.value
       }
     }
-    if (next.left !== control.left || next.right !== control.right ||
+    if (next.connection !== control.connection || next.left !== control.left || next.right !== control.right ||
       next.emergencyStop !== control.emergencyStop || next.controlManagerEnabled !== control.controlManagerEnabled) {
       control = next
       onControl(control)

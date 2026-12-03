@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
 import type { RobotProxyStatus } from '../robotProxyStatus'
 import { signalLabels, type FieldSignals } from '../connection/fieldSignals'
-import type { ServerConnectionState } from '../serverConnection'
+import type { RobotConnectionState, ServerConnectionState } from '../serverConnection'
 import type { PanelId } from './panelLayoutConfig'
 
 export type MainTabItem = {
@@ -17,6 +17,7 @@ type MainLayoutProps = {
   activeTab: PanelId
   connectionState: ServerConnectionState
   proxy: RobotProxyStatus
+  robotConnection: RobotConnectionState
   fieldSignals: FieldSignals
   onTabChange: (id: PanelId) => void
 }
@@ -26,13 +27,14 @@ export function MainLayout({
   activeTab,
   connectionState,
   proxy,
+  robotConnection,
   fieldSignals,
   onTabChange,
 }: MainLayoutProps) {
   const activeItem = items.find(({ id }) => id === activeTab)
   const statuses = [
     [messages.serverConnection, proxy, 'connection', proxy === 'connected' ? messages.connected : messages.proxyDisconnected],
-    [messages.robotConnection, 'unknown', 'connection', signalLabels.unknown],
+    [messages.robotConnection, robotConnection, 'connection', signalLabels[robotConnection]],
     [messages.carriageConnection, fieldSignals.carriageConnection, 'connection', signalLabels[fieldSignals.carriageConnection]],
     [messages.operationState, fieldSignals.operation, 'operation', signalLabels[fieldSignals.operation]],
   ] as const

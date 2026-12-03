@@ -7,10 +7,12 @@ export type ServerConnectionState = 'disconnected' | 'connecting' | 'reconnectin
 export type RecipeRunDisplay = RunState | 'completed' | 'stopped' | 'failed'
 
 export type ClientAccessState = 'checking' | 'waiting' | 'active' | 'unavailable'
+export type RobotConnectionState = 'unknown' | 'connected' | 'disconnected'
 
 export type RuntimeParameterUpdate = Pick<RuntimeParameter, 'value' | 'trayOffset'> & { revision: number }
 
 export type RobotControlState = {
+  connection: RobotConnectionState
   left: boolean | null
   right: boolean | null
   emergencyStop: boolean | null
@@ -18,7 +20,7 @@ export type RobotControlState = {
 }
 
 export const unknownRobotControlState: RobotControlState = {
-  left: null, right: null, emergencyStop: null, controlManagerEnabled: null,
+  connection: 'unknown', left: null, right: null, emergencyStop: null, controlManagerEnabled: null,
 }
 
 export type ServerConnectionSnapshot = {

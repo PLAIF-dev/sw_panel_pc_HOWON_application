@@ -1,3 +1,4 @@
+import { usePagination } from '../components/usePagination'
 import { messages } from '../../../shared/ko-KR'
 import type { Recipe } from '../connection/panelApi'
 import type { useServerSettings } from '../connection/useServerSettings'
@@ -20,6 +21,7 @@ type SettingsPanelProps = {
 export function SettingsPanel({
   connection, favorites, atFavoriteCapacity, serverSettings, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite,
 }: SettingsPanelProps) {
+  const pagination = usePagination(connection.recipes?.length, 9)
   const { ip, port, probe, updateInput, save, testConnection } = serverSettings
 
   return (
@@ -27,6 +29,7 @@ export function SettingsPanel({
       'favorite-settings': (
         <FavoriteSettingsSection
           key={JSON.stringify(favorites.map(({ recipeId }) => recipeId))}
+          pagination={pagination}
           connection={connection}
           favorites={favorites}
           atCapacity={atFavoriteCapacity}

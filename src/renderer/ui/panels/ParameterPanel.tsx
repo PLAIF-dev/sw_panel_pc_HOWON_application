@@ -1,3 +1,5 @@
+import { usePagination } from '../components/usePagination'
+import { PageControls } from '../components/PageControls'
 import { messages } from '../../../shared/ko-KR'
 import { recipeMapping, type FieldMapping, type ParameterMetadata } from '../connection/fieldSignals'
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
@@ -68,6 +70,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
     if (!update || update.revision <= load.revision) return parameter
     return { ...parameter, value: update.value, trayOffset: update.trayOffset ?? parameter.trayOffset }
   })
+  const pagination = usePagination(load.kind === 'loaded' ? parameters.length : undefined, 5)
   const hasWritableParameters = parameters.some(({ writable }) => writable)
   const editable = connected && canWrite && hasWritableParameters && !saving
   const changes = parameters.flatMap((parameter) => {
@@ -170,7 +173,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
           {parameters.length > 0 && <div className="parameter-table" aria-busy={saving} inert={saving}>
             <div className="parameter-head"><span>{messages.parameterName}</span><span className="parameter-cell-centered">{messages.parameterType}</span><span>{messages.currentValue}</span>
               <span>{messages.editedValue}</span><span className="parameter-cell-centered">{messages.unit}</span><span className="parameter-cell-centered">{messages.allowedRange}</span><span>{messages.parameterStatus}</span></div>
-            {parameters.map((parameter) => (
+            {parameters.slice(pagination.offset, pagination.end).map((parameter) => (
               <ParameterRow key={parameter.id}
                 parameter={parameter}
                 meta={getMetadata(parameter)}
@@ -182,6 +185,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
                 onEdit={(open) => setEditing(open ? parameter.id : null)} />
             ))}
           </div>}
+          {load.kind === 'loaded' && <PageControls {...pagination} onChange={page => { setEditing(null); pagination.setPage(page) }} />}
           {notice && <p className={notice.error ? 'parameter-error' : 'parameter-notice'} role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
           <div className="parameter-footer">
             <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && hasWritableParameters && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>

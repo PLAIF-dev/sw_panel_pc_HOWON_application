@@ -1,4 +1,6 @@
 import { messages } from '../../../shared/ko-KR'
+import { PageControls } from '../components/PageControls'
+import type { usePagination } from '../components/usePagination'
 import { useState } from 'react'
 import { maxFavoriteRecipes } from '../recipePreferences'
 import type { Recipe } from '../connection/panelApi'
@@ -8,6 +10,7 @@ import { PanelCard, PanelSection } from '../components/PanelSection'
 import { TouchButton } from '../components/TouchButton'
 
 type FavoriteSettingsSectionProps = {
+  pagination: ReturnType<typeof usePagination>
   connection: ServerConnectionSnapshot
   favorites: Recipe[]
   atCapacity: boolean
@@ -17,7 +20,7 @@ type FavoriteSettingsSectionProps = {
 }
 
 export function FavoriteSettingsSection({
-  connection, favorites, atCapacity, onRefreshRecipes, onApplyOrder, onToggleFavorite,
+  pagination, connection, favorites, atCapacity, onRefreshRecipes, onApplyOrder, onToggleFavorite,
 }: FavoriteSettingsSectionProps) {
   const [draft, setDraft] = useState<string[] | null>(null)
   const recipes = connection.recipes ?? []
@@ -104,7 +107,7 @@ export function FavoriteSettingsSection({
       {online && !connection.recipes && !connection.recipesError && <p className="empty-note" role="status">{messages.loadingRecipes}</p>}
       {connection.recipes?.length === 0 && <p className="empty-note">{messages.emptyCatalog}</p>}
       <div className="recipe-grid all-recipes">
-        {recipes.map(({ recipeId, name }) => {
+        {recipes.slice(pagination.offset, pagination.end).map(({ recipeId, name }) => {
           const favorite = favorites.some((recipe) => recipe.recipeId === recipeId)
           return <TouchButton
             key={recipeId}
@@ -115,6 +118,7 @@ export function FavoriteSettingsSection({
           >{name}<span>{favorite ? messages.registered : '＋'}</span></TouchButton>
         })}
       </div>
+      {connection.recipes && <PageControls {...pagination} onChange={pagination.setPage} />}
     </PanelSection>
   )
 }

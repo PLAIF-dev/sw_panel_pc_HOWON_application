@@ -293,5 +293,12 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .statistics-range { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
 .statistics-range label { display: flex; align-items: center; gap: 8px; }
 .statistics-range input { min-height: 48px; padding: 0 12px; font: inherit; }
+.page-controls { display: flex; align-items: center; gap: 12px; }
+.page-controls { justify-content: center; margin-block: 12px; }
+.page-controls span { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
+.parameter-row > strong { overflow-wrap: anywhere; }
+.parameter-panel .recipe-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.parameter-panel .section-heading-title { min-width: 0; }
+.parameter-panel h1 { flex: none; }
 .key-button[aria-disabled="true"] { background: #f2f4f7; color: #596579; border-color: var(--button-border-disabled); cursor: default; }
 .statistics-range [role="alert"] { color: var(--status-negative); }

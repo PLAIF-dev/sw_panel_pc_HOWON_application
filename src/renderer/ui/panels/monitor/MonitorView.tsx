@@ -1,8 +1,6 @@
 import { messages } from '../../../../shared/ko-KR'
-import { signalLabels } from '../../connection/fieldSignals'
 import { getActiveRuns, handGuideUnavailableReason, magnetUnavailableReason } from '../../connection/recipeCommands'
 import type { RobotArm } from '../../connection/magnetFeedback'
-import { PanelSection } from '../../components/PanelSection'
 import type { ControlMode, PanelApi, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
 import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../../serverConnection'
@@ -52,11 +50,6 @@ export function MonitorView({
   const runLabel = runs === null ? messages.awaitingStatus
     : run ? runLabels[run] ?? messages.unknownRunStatus : selectedId ? messages.idle : messages.noRecipeSelected
   const phaseName = activeRun ? connection.phases.get(activeRun[0]) : undefined
-  const alarmRows = [
-    [messages.robotAlarm, connection.fieldSignals.robotAlarm],
-    [messages.carriageAlarm, connection.fieldSignals.carriageAlarm],
-  ] as const
-
   return (
     <PanelGrid panel="monitor" blocks={{
       'monitor-controls': (
@@ -99,13 +92,6 @@ export function MonitorView({
             magnetReason={magnetUnavailableReason(connection)}
             onSetMagnet={onSetMagnet}
           />
-          <PanelSection className="alarm-panel" title={messages.alarmsAndInterlocks}>
-            <dl className="monitor-signals" aria-live="polite">
-              {alarmRows.map(([label, state]) => (
-                <div key={label} data-status={state}><dt>{label}</dt><dd>{signalLabels[state]}</dd></div>
-              ))}
-            </dl>
-          </PanelSection>
         </div>
       ),
     }} />

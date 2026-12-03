@@ -187,10 +187,12 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
           {notice && <p className={notice.error ? 'parameter-error' : 'parameter-notice'} role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
           {load.kind === 'loaded' && <PageControls {...pagination} onChange={page => { setEditing(null); pagination.setPage(page) }} />}
           <div className="parameter-footer">
+            <span>{messages.totalParameters} <b>{load.kind === 'loaded' ? messages.itemCount(parameters.length) : '—'}</b></span>
             <span>{messages.pendingChanges} <b>{messages.itemCount(changes.length)}</b>{connected && hasWritableParameters && !canWrite && <small>{messages.waitingForAccessSlot}</small>}</span>
             <div>
               <TouchButton disabled={!connected || !recipeId || !scope || saving || load.kind === 'loading'}
                 onClick={() => { setEditing(null); setLoad({ kind: 'loading' }); setReload((value) => value + 1) }}>{messages.reloadParameters}</TouchButton>
+              <span className="parameter-action-divider" aria-hidden="true" />
               <TouchButton className="parameter-edit-action" disabled={drafts.size === 0 || saving}
                 onClick={() => { setDrafts(new Map()); setFailures(new Map()); setEditing(null); setNotice(null) }}>{messages.cancel}</TouchButton>
               <TouchButton className="parameter-edit-action" variant="primary" disabled={!editable || changes.length === 0 || hasInvalidChanges} busy={saving}

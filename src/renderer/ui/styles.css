@@ -305,4 +305,5 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .parameter-panel .section-heading-title { min-width: 0; }
 .parameter-panel h1 { flex: none; }
 .key-button[aria-disabled="true"] { background: #f2f4f7; color: #596579; border-color: var(--button-border-disabled); cursor: default; }
+.statistics-range button[type="submit"] { width: 200px; min-height: 64px; margin-inline-start: auto; }
 .statistics-range [role="alert"] { color: var(--status-negative); }

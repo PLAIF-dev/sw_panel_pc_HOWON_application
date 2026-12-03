@@ -2,7 +2,7 @@ import { createMockStatistics } from '../src/renderer/ui/connection/transports/m
 import { URL } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aggregateDailyStatistics, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
+import { aggregateDailyStatistics, statisticsDateLimits, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
 import { readProductionSummary, readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
 
 const range = { start: '2025-12-01', end: '2025-12-02' }
@@ -50,10 +50,15 @@ test('이력과 CT 로그 페이지를 끝까지 읽고 자정 이후 이벤트�
   assert.ok(Date.parse(paths[2].searchParams.get('to')) > Date.parse(timestamp(80)))
   assert.deepEqual([row.production, row.errors, row.averageSeconds], [1, 1, 80])
 })
-test('날짜 범위는 양 끝 포함 30일까지 허용한다', () => {
-  assert.ok(validRange({ start: '2025-12-01', end: '2025-12-30' }))
-  assert.equal(validRange({ start: '2025-12-01', end: '2025-12-31' }), false)
-  assert.equal(validRange({ start: '2025-12-02', end: '2025-12-01' }), false)
+test('한국 시간 자정을 기준으로 오늘을 포함한 최근 30일만 허용한다', () => {
+  const midnight = Date.parse('2026-01-01T00:00:00+09:00')
+  const limits = statisticsDateLimits(midnight)
+  assert.deepEqual(limits, { start: '2025-12-03', end: '2026-01-01' })
+  assert.equal(statisticsDateLimits(midnight - 1).start, '2025-12-02')
+  assert.ok(validRange(limits, limits))
+  assert.equal(validRange({ start: '2025-12-02', end: '2025-12-03' }, limits), false)
+  assert.equal(validRange({ start: '2026-01-01', end: '2026-01-02' }, limits), false)
+  assert.equal(validRange({ start: '2025-12-04', end: '2025-12-03' }, limits), false)
 })
 test('첨부 샘플의 두 로딩 구간을 전체 CT 3초 한 건으로 집계한다', () => {
   const read = createMockStatistics(Date.parse(startedAt)).daily

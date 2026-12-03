@@ -1,7 +1,7 @@
 import { usePagination } from '../components/usePagination'
 import { PageControls } from '../components/PageControls'
 import { useEffect, useState } from 'react'
-import { defaultRange, validRange, type DailyStatistics } from '../connection/dailyStatistics'
+import { defaultRange, statisticsDateLimits, validRange, type DailyStatistics } from '../connection/dailyStatistics'
 import { connectionError, type PanelApi, type Recipe } from '../connection/panelApi'
 import { TouchButton } from '../components/TouchButton'
 import { messages } from '../../../shared/ko-KR'
@@ -35,7 +35,8 @@ export function StatisticsPanel({ connected, recipe, read }: {
   const [range, setRange] = useState(draft)
   const [result, setResult] = useState<{ range: typeof range; rows?: DailyStatistics[]; error?: string }>()
   const recipeId = recipe?.recipeId
-  const valid = validRange(draft)
+  const limits = statisticsDateLimits()
+  const valid = validRange(draft, limits)
   useEffect(() => {
     if (!connected || !recipeId) return
     const controller = new AbortController()
@@ -66,12 +67,12 @@ export function StatisticsPanel({ connected, recipe, read }: {
           </div>}>
           <form className="statistics-range" onSubmit={event => {
             event.preventDefault()
-            if (valid && connected && recipeId) { pagination.setPage(1); setRange({ ...draft }) }
+            if (validRange(draft) && connected && recipeId) { pagination.setPage(1); setRange({ ...draft }) }
           }}>
-            <CalendarField label={messages.startDate} value={draft.start} onChange={start => setDraft({ ...draft, start })} />
-            <CalendarField label={messages.endDate} value={draft.end} onChange={end => setDraft({ ...draft, end })} />
-            <TouchButton type="submit" disabled={!valid || !connected || !recipeId}>{messages.queryStatistics}</TouchButton>
+            <CalendarField limits={limits} label={messages.startDate} value={draft.start} onChange={start => setDraft({ ...draft, start })} />
+            <CalendarField limits={limits} label={messages.endDate} value={draft.end} onChange={end => setDraft({ ...draft, end })} />
             {!valid && <span role="alert">{messages.invalidStatisticsRange}</span>}
+            <TouchButton type="submit" disabled={!valid || !connected || !recipeId}>{messages.queryStatistics}</TouchButton>
           </form>
           <DataTable
             label={messages.dailyStatistics}

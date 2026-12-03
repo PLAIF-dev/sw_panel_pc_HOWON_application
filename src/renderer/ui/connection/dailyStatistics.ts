@@ -16,6 +16,9 @@ const kstOffset = 9 * 3_600_000
 export function koreanDate(time = Date.now()) {
   return new Date(time + kstOffset).toISOString().slice(0, 10)
 }
+export function statisticsDateLimits(now = Date.now()): DateRange {
+  return { start: koreanDate(now - 29 * day), end: koreanDate(now) }
+}
 export function defaultRange(): DateRange {
   const now = Date.now()
   return { start: koreanDate(now - 6 * day), end: koreanDate(now) }
@@ -23,10 +26,10 @@ export function defaultRange(): DateRange {
 export function dateBounds(range: DateRange) {
   return { from: Date.parse(range.start + 'T00:00:00+09:00'), to: Date.parse(range.end + 'T23:59:59.999+09:00') }
 }
-export function validRange(range: DateRange) {
+export function validRange(range: DateRange, limits = statisticsDateLimits()) {
   const { from, to } = dateBounds(range)
   return Number.isFinite(from) && Number.isFinite(to) && koreanDate(from) === range.start &&
-    koreanDate(to) === range.end && from <= to && to - from < 30 * day && range.end <= koreanDate()
+    koreanDate(to) === range.end && from <= to && range.start >= limits.start && range.end <= limits.end
 }
 
 export function aggregateDailyStatistics(range: DateRange, runs: HistoryRun[], logs: CycleLog[]): DailyStatistics[] {

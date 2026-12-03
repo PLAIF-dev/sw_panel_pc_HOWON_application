@@ -9,7 +9,7 @@ const parameterLabels: Record<string, string> = {
 }
 
 export function parameterTypeLabel(kind: string) {
-  return /modbus/i.test(kind) ? 'modbus\nRegister' : parameterLabels[kind] ?? kind
+  return /modbus/i.test(kind) ? 'Modbus\nRegister' : parameterLabels[kind] ?? kind
 }
 
 export function parameterInput(parameter: RuntimeParameter): KeyboardInput | undefined {

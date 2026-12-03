@@ -138,6 +138,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .parameter-footer small { color: #98a1ad; }
 .parameter-footer > div { display: flex; gap: 9px; }
 .parameter-footer .touch-button { min-width: 118px; min-height: 56px; }
+.parameter-footer .parameter-edit-action { min-width: 180px; }
 .keypad-panel { display: flex; flex-direction: column; }
 .keypad-label { margin: 15px 0 8px; color: #7b8796; font-size: 18px; }
 .keypad-display { min-height: 78px; display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border: 1.5px solid #9dbbe8; border-radius: 8px; color: var(--ink); background: #fafdff; font-size: 32px; font-weight: 700; }

@@ -192,9 +192,9 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
             <div>
               <TouchButton disabled={!connected || !recipeId || !scope || saving || load.kind === 'loading'}
                 onClick={() => { setEditing(null); setLoad({ kind: 'loading' }); setReload((value) => value + 1) }}>{messages.reloadParameters}</TouchButton>
-              <TouchButton disabled={drafts.size === 0 || saving}
+              <TouchButton className="parameter-edit-action" disabled={drafts.size === 0 || saving}
                 onClick={() => { setDrafts(new Map()); setFailures(new Map()); setEditing(null); setNotice(null) }}>{messages.cancel}</TouchButton>
-              <TouchButton variant="primary" disabled={!editable || changes.length === 0 || hasInvalidChanges} busy={saving}
+              <TouchButton className="parameter-edit-action" variant="primary" disabled={!editable || changes.length === 0 || hasInvalidChanges} busy={saving}
                 onClick={() => { void apply() }}>{messages.apply}</TouchButton>
             </div>
           </div>

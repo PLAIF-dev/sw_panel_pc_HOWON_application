@@ -284,19 +284,41 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .speed-details { min-height: 56px; flex-wrap: wrap; }
 .speed-current { gap: 8px; white-space: nowrap; }
 .speed-notice:empty { display: none; }
-.speed-current, .speed-notice, .speed-range-labels { color: var(--muted); }
+.speed-current, .speed-notice { color: var(--muted); }
 .speed-heading output { color: var(--blue); font-size: 34px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .speed-adjustments {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 16px;
 }
 .speed-adjustments .touch-button { width: 56px; padding: 0; font-size: 40px; line-height: 1; }
-.speed-range input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--blue); cursor: pointer; }
-.speed-range input::-webkit-slider-thumb { scale: 1.5; }
-.speed-range input:disabled { cursor: not-allowed; }
-.speed-range-labels { display: flex; justify-content: space-between; font-size: 16px; }
+.speed-range input {
+  --track-height: 12px;
+  --thumb-size: 26px;
+  --range-fill: var(--blue);
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.speed-range input::-webkit-slider-runnable-track {
+  height: var(--track-height);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--range-fill) var(--speed-progress), var(--line) var(--speed-progress));
+}
+.speed-range input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
+  border-radius: 50%;
+  background: var(--range-fill);
+}
+.speed-range input:disabled { --range-fill: var(--button-border-disabled); cursor: not-allowed; }
 .speed-apply { width: 100%; }
 .speed-settings > .command-message { margin: 4px 0; }
 
@@ -313,8 +335,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
   .speed-heading output { font-size: 40px; }
   .speed-apply { min-height: 72px; }
   .speed-adjustments .touch-button { width: 80px; min-height: 80px; font-size: 48px; }
-  .speed-range input { height: 56px; }
-  .speed-range input::-webkit-slider-thumb { scale: 1.8; }
+  .speed-range input { --track-height: 16px; --thumb-size: 32px; height: 56px; }
 }
 .parameter-row > span { overflow-wrap: anywhere; }
 .server-settings, .keypad-panel { overflow-y: auto; }

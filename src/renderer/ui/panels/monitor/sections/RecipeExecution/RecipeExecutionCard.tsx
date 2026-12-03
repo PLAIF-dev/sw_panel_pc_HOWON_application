@@ -1,5 +1,5 @@
 import { messages } from '../../../../../../shared/ko-KR'
-import { useId, useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { PanelSection } from '../../../../components/PanelSection'
 import { TouchButton } from '../../../../components/TouchButton'
 import type { RecipeCommand } from '../../../../connection/panelApi'
@@ -113,14 +113,12 @@ export function RecipeExecutionCard({
             <div className="speed-range">
               <input id={speedId} type="range" min={0} max={speedSteps.length - 1} step={1} value={stepIndex}
                 list={`${speedId}-steps`} aria-label={messages.speedSelected} aria-valuetext={`${speedSteps[stepIndex]}%`}
+                style={{ '--speed-progress': `${stepIndex / (speedSteps.length - 1) * 100}%` } as CSSProperties}
                 disabled={!editableSpeed} onChange={(event) => selectStep(event.currentTarget.valueAsNumber)}
                 onPointerUp={(event) => selectStep(event.currentTarget.valueAsNumber)} />
               <datalist id={`${speedId}-steps`}>
                 {speedSteps.map((speed, index) => <option key={speed} value={index} />)}
               </datalist>
-              <div className="speed-range-labels" aria-hidden="true">
-                <span>{speedSteps[0]}%</span><span>{speedSteps[speedSteps.length - 1]}%</span>
-              </div>
             </div>
             <TouchButton aria-label={messages.speedIncrease} disabled={!editableSpeed || nextStep < 0}
               onClick={() => selectStep(nextStep)}>+</TouchButton>

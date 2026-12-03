@@ -2,7 +2,6 @@ export const locale = 'ko-KR'
 
 export const messages = {
   registerFavorites: "즐겨찾기 없음",
-  manualControlsPending: "장비 제어 미연동",
   manualControlsRequireIdle: "레시피 실행 중",
   itemCount: (count: number) => `${count}개`,
   favoriteCount: (count: number, capacity: number) => `${count} / ${capacity}`,
@@ -176,6 +175,11 @@ export const messages = {
   enableHandGuiding: "핸드가이디드 켜기",
   leftMagnet: "왼팔 자력",
   rightMagnet: "오른팔 자력",
+  magnetOn: "자력 켜짐",
+  magnetOff: "자력 꺼짐",
+  magnetStatusUnknown: "자력 상태 확인 불가",
+  magnetPending: "자력 요청 처리 중",
+  magnetFailed: "자력 제어 요청에 실패했습니다.",
   todaysProduction: "오늘 생산량",
   unitItems: "개",
   todaysErrors: "오늘 에러 발생량",

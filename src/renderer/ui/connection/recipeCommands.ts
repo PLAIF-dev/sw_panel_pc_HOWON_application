@@ -31,6 +31,7 @@ export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeI
   if (action === 'pause') return run === 'running' ? null : 'not-running'
   if (action === 'resume' && run !== 'paused') return run === 'streamPaused' ? 'stream-paused' : 'not-paused'
   if (action === 'run' && connection.handGuidePending) return 'hand-guide-pending'
+  if (action === 'run' && connection.magnetPending.size > 0) return 'magnet-pending'
   if (action === 'run' && getActiveRuns(connection.runs).length > 0) return 'active-run'
   return connection.access === 'active' ? null : 'access-inactive'
 }
@@ -42,14 +43,14 @@ export function canCommand(connection: ServerConnectionSnapshot, recipeId: strin
 export function controlModeBlock(connection: ServerConnectionSnapshot) {
   if (connection.state !== 'connected') return 'api-offline'
   if (connection.modeChangePending) return 'mode-changing'
-  if (connection.command || connection.handGuidePending) return 'command-in-progress'
+  if (connection.command || connection.handGuidePending || connection.magnetPending.size > 0) return 'command-in-progress'
   if (connection.mode === null) return 'mode-unknown'
   if (connection.runs === null) return 'run-state-unknown'
   if (getActiveRuns(connection.runs).length > 0) return 'active-run'
   return connection.access === 'active' ? null : 'access-inactive'
 }
 
-export function handGuideUnavailableReason(connection: ServerConnectionSnapshot) {
+function manualControlUnavailableReason(connection: ServerConnectionSnapshot) {
   if (connection.state !== 'connected') return messages.apiRequired
   if (connection.modeChangePending) return messages.modeChangePending
   if (connection.mode === null) return messages.checkingMode
@@ -59,6 +60,22 @@ export function handGuideUnavailableReason(connection: ServerConnectionSnapshot)
   if (connection.command) return messages.anotherCommandPending
   if (connection.proxy !== 'connected') return messages.proxyDisconnected
   if (connection.access !== 'active') return messages.checkAccess
+  return null
+}
+
+export function magnetUnavailableReason(connection: ServerConnectionSnapshot) {
+  const reason = manualControlUnavailableReason(connection)
+  if (reason) return reason
+  if (connection.handGuidePending) return messages.handGuidePending
+  if (connection.robotControl.emergencyStop === true) return messages.handGuideEmergencyStop
+  if (connection.robotControl.emergencyStop === null) return messages.handGuideAwaitingStatus
+  return null
+}
+
+export function handGuideUnavailableReason(connection: ServerConnectionSnapshot) {
+  const reason = manualControlUnavailableReason(connection)
+  if (reason) return reason
+  if (connection.magnetPending.size > 0) return messages.magnetPending
   const { left, right, emergencyStop, controlManagerEnabled } = connection.robotControl
   if (emergencyStop === true) return messages.handGuideEmergencyStop
   if (left === null || right === null || emergencyStop === null || controlManagerEnabled === null) {

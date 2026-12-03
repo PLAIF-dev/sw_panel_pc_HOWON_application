@@ -30,6 +30,7 @@ export type PanelHubs = {
   run: PanelHub
   recipeEvents: PanelRecipeEvents
   robotState: PanelHub
+  systemParameter: PanelHub
   clientAccess: PanelHub
   clientId: string
 }

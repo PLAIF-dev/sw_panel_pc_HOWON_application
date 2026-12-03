@@ -24,6 +24,7 @@ export const serverPanelTransport: PanelTransportFactory = {
       recipeEvents: createRecipeEvents(baseUrl),
       run: createHub(`${baseUrl}/hubs/run`, streamRetryDelay),
       robotState: createHub(`${baseUrl}/hubs/robot-state`, streamRetryDelay),
+      systemParameter: createHub(`${baseUrl}/hubs/system-parameter`, streamRetryDelay),
       clientAccess: createHub(`${baseUrl}/hubs/client-access?${params}`, () => 2000),
     }
   },

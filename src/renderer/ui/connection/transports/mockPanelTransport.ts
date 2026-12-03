@@ -1,5 +1,6 @@
 import { messages } from '../../../../shared/ko-KR'
 import { mockFieldMapping } from '../fieldSignals'
+import { magnetInputs } from '../magnetFeedback'
 import { HttpResponseError, type ControlMode, type Recipe, type RunningRecipe, type RuntimeParameter } from '../panelApi'
 import type { PanelHub, PanelTransportFactory, RecipeEventHandlers } from '../panelTransport'
 
@@ -83,6 +84,8 @@ function createMockServer() {
     globalSpeed: 0.8,
     handGuide: { left: false, right: false },
     handGuideListeners: new Set<() => void>(),
+    magnets: { left: false, right: false },
+    magnetListeners: new Set<() => void>(),
     recipeParameters: new Map(recipes.map(({ recipeId }) => [
       recipeId, sampleParameters.map((parameter) => ({ ...parameter })),
     ])),
@@ -241,6 +244,12 @@ export function createMockPanelTransport(): PanelTransportFactory {
           server.handGuide[robot] = enabled
           server.handGuideListeners.forEach((listener) => listener())
         },
+        async setMagnet(robot, enabled) {
+          signal.throwIfAborted()
+          if (server.mode !== 'manual' || server.run) throw new HttpResponseError(409)
+          server.magnets[robot] = enabled
+          server.magnetListeners.forEach((listener) => listener())
+        },
         async proxyStatus() {
           signal.throwIfAborted()
           return 'connected'
@@ -286,8 +295,29 @@ export function createMockPanelTransport(): PanelTransportFactory {
       const clientAccess = new MockHub({
         start: () => clientAccess.emit('AccessStatus', { clientId, state: 'active', position: null }),
       })
+      let parameterTimer: ReturnType<typeof setInterval> | undefined
+      function emitMagnetInputs() {
+        const items = (['left', 'right'] as const).flatMap((arm) => [
+          { key: magnetInputs[arm].on, value: Number(server.magnets[arm]) },
+          { key: magnetInputs[arm].off, value: Number(!server.magnets[arm]) },
+        ])
+        systemParameter.emit('StreamAllSystemParametersResponse', { items })
+      }
+      const systemParameter = new MockHub({
+        stop() {
+          server.magnetListeners.delete(emitMagnetInputs)
+          clearInterval(parameterTimer)
+          parameterTimer = undefined
+        },
+        invoke(method) {
+          if (method !== 'Subscribe' || parameterTimer !== undefined) return
+          server.magnetListeners.add(emitMagnetInputs)
+          emitMagnetInputs()
+          parameterTimer = setInterval(emitMagnetInputs, 1000)
+        },
+      })
       return {
-        run, robotState, clientAccess, clientId,
+        run, robotState, systemParameter, clientAccess, clientId,
         recipeEvents: {
           subscribe(handlers) {
             server.recipeEventListeners.add(handlers)

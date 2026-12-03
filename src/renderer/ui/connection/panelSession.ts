@@ -5,7 +5,8 @@ import { createRecipePhaseMonitor } from './recipePhaseMonitor'
 import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type ParameterScope, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
-import { canCommand, controlModeBlock, getActiveRuns, handGuideUnavailableReason, isActiveRun } from './recipeCommands'
+import { canCommand, controlModeBlock, getActiveRuns, handGuideUnavailableReason, isActiveRun, magnetUnavailableReason } from './recipeCommands'
+import { createMagnetFeedbackMonitor, type RobotArm } from './magnetFeedback'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
 import { initialConnection, type RecipeRunDisplay, type RuntimeParameterUpdate, type ServerConnectionSnapshot } from '../serverConnection'
@@ -31,6 +32,7 @@ export type PanelSession = {
   refreshRecipes: () => Promise<void>
   changeControlMode: (mode: ControlMode) => Promise<void>
   toggleHandGuide: () => Promise<void>
+  setMagnet: (arm: RobotArm, enabled: boolean) => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
   readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
   saveParameters: (recipeId: string, scope: ParameterScope, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
@@ -82,6 +84,7 @@ export function createPanelSession(
       report({ appliedSpeed: null })
     }
   }, (robotControl) => report({ robotControl }))
+  const magnetFeedback = createMagnetFeedbackMonitor(hubs.systemParameter, (feedback) => report({ magnetFeedback: feedback }))
 
   function report(update: Partial<ServerConnectionSnapshot>) {
     if (abort.signal.aborted) return
@@ -461,6 +464,7 @@ export function createPanelSession(
       fieldSignals.start()
       access.start()
       robotState.start()
+      magnetFeedback.start()
       watchRecipeEvents()
       void startRunHub()
       void refreshRecipes()
@@ -480,9 +484,10 @@ export function createPanelSession(
       modeError = runError = null
       report({
         ...initialConnection, command, handGuidePending, modeChangePending: snapshot.modeChangePending,
+        magnetPending: snapshot.magnetPending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
-      await Promise.allSettled([hub.stop(), access.stop(), robotState.stop()])
+      await Promise.allSettled([hub.stop(), access.stop(), robotState.stop(), magnetFeedback.stop()])
       scheduleRecovery()
     }
   }
@@ -552,6 +557,26 @@ export function createPanelSession(
       } finally {
         handGuidePending = false
         report({ handGuidePending, handGuideError: failure })
+      }
+    },
+    async setMagnet(arm, enabled) {
+      if (abort.signal.aborted || snapshot.magnetPending.has(arm) || magnetUnavailableReason(snapshot)) return
+      if (snapshot.magnetFeedback[arm] === enabled) return
+      const epoch = connectionGeneration
+      const errors = { ...snapshot.magnetErrors }
+      delete errors[arm]
+      report({ magnetPending: new Set([...snapshot.magnetPending, arm]), magnetErrors: errors })
+      try {
+        await api.setMagnet(arm, enabled, access.clientId)
+      } catch (error) {
+        if (abort.signal.aborted || epoch !== connectionGeneration) return
+        report({ magnetErrors: { ...snapshot.magnetErrors, [arm]: connectionError(error) } })
+        checkHttpFailure(error)
+        if (error instanceof HttpResponseError && error.status === 409) await Promise.all([readMode(), syncRuns()])
+      } finally {
+        const pending = new Set(snapshot.magnetPending)
+        pending.delete(arm)
+        report({ magnetPending: pending })
       }
     },
     async executeCommand(action, recipeId, requestedSpeed) {
@@ -650,7 +675,7 @@ export function createPanelSession(
         ), 500).catch(() => undefined)
       }
       subscriptions.clear()
-      await Promise.all([hub.stop(), access.stop(true), robotState.stop()])
+      await Promise.all([hub.stop(), access.stop(true), robotState.stop(), magnetFeedback.stop()])
     },
   }
 }

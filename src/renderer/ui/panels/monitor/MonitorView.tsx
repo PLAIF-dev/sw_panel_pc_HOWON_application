@@ -1,6 +1,7 @@
 import { messages } from '../../../../shared/ko-KR'
 import { signalLabels } from '../../connection/fieldSignals'
-import { getActiveRuns, handGuideUnavailableReason } from '../../connection/recipeCommands'
+import { getActiveRuns, handGuideUnavailableReason, magnetUnavailableReason } from '../../connection/recipeCommands'
+import type { RobotArm } from '../../connection/magnetFeedback'
 import { PanelSection } from '../../components/PanelSection'
 import type { ControlMode, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
@@ -33,12 +34,15 @@ type MonitorViewProps = {
   selectedRecipe: Recipe | null
   serverKey?: string
   onToggleHandGuide: () => void
+  onSetMagnet: (arm: RobotArm, enabled: boolean) => void
   onModeChange: (mode: ControlMode) => void
   onCommand: (action: RecipeCommand, id: string, speed?: number) => void
   onSelectRecipe: (recipeId: string) => void
 }
 
-export function MonitorView({ connection, favorites, selectedRecipe, serverKey, onToggleHandGuide, onModeChange, onCommand, onSelectRecipe }: MonitorViewProps) {
+export function MonitorView({
+  connection, favorites, selectedRecipe, serverKey, onToggleHandGuide, onSetMagnet, onModeChange, onCommand, onSelectRecipe,
+}: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
   const { runs } = connection
   const activeRuns = runs === null ? null : getActiveRuns(runs)
@@ -84,6 +88,11 @@ export function MonitorView({ connection, favorites, selectedRecipe, serverKey, 
             pending={connection.handGuidePending}
             error={connection.handGuideError}
             onToggle={onToggleHandGuide}
+            magnetFeedback={connection.magnetFeedback}
+            magnetPending={connection.magnetPending}
+            magnetErrors={connection.magnetErrors}
+            magnetReason={magnetUnavailableReason(connection)}
+            onSetMagnet={onSetMagnet}
           />
           <PanelSection className="alarm-panel" title={messages.alarmsAndInterlocks}>
             <dl className="monitor-signals" aria-live="polite">

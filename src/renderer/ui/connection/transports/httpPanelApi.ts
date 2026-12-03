@@ -226,6 +226,11 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
       const result = await response.json() as { success?: boolean; message?: string } | null
       if (result?.success !== true) throw new Error(result?.message || messages.handGuideFailed)
     },
+    async setMagnet(robotType, value, clientId) {
+      const response = await send('/mara/dio', 'POST', clientId, { robotType, channel: 0, output: 0, value })
+      const result = await response.json() as { success?: boolean; message?: string } | null
+      if (result?.success !== true) throw new Error(result?.message || messages.magnetFailed)
+    },
     async proxyStatus(): Promise<RobotProxyStatus> {
       const data = await get<{ connected?: boolean; state?: string }>('/proxy/robot-state-stream/status', PROXY_STATUS_ORIGIN)
       if (typeof data?.connected !== 'boolean') throw new Error(messages.invalidProxyResponse)

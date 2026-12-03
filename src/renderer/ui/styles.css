@@ -119,9 +119,13 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .arrow { color: var(--blue); font-size: 20px !important; }
 .magnet-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
 .magnet-card { display: flex; flex-direction: column; padding: 15px; border: 1px solid #e4e8ee; border-radius: 10px; }
-.magnet-card > b { display: block; margin-bottom: 11px; color: #5c6877; font-size: 20px; }
-.magnet-card > div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.magnet-card-heading { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; margin-bottom: 11px; }
+.magnet-card-heading b { flex: 0 0 auto; margin-inline-end: auto; color: #5c6877; font-size: 20px; }
+.magnet-actions { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .magnet-card .touch-button { min-height: 56px; }
+.magnet-status { color: var(--status-header-default); font-size: 14px; }
+.magnet-card-heading .magnet-status { text-align: end; }
+.magnet-error { margin-top: 8px; color: var(--status-negative); }
 
 .parameter-panel { display: flex; flex-direction: column; }
 .parameter-panel .panel-description { margin-bottom: 18px; }

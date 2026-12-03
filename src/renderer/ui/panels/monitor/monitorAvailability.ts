@@ -22,6 +22,7 @@ const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'prox
   'stream-paused': messages.requiresStreamRecovery,
   'not-paused': messages.requiresPaused,
   'hand-guide-pending': messages.handGuidePending,
+  'magnet-pending': messages.magnetPending,
   'active-run': messages.anotherRunActive,
 }
 

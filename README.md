@@ -27,6 +27,9 @@ flowchart LR
     HTTP -->|"초기 상태"| Proxy["로봇 프록시 상태"]
     Hub -->|"상태 변경"| Proxy
     Proxy --> GNB["상단 · 서버 연결"]
+    Test["설정 · API 연결 테스트"] --> Probe["입력 중인 IP·포트로 버전 조회"]
+    Probe --> Busy["조회 중 · 테스트 버튼 비활성화"]
+    Probe --> Result["설정 화면 · 성공 또는 오류 메시지"]
 ```
 
 ## React Developer Tools

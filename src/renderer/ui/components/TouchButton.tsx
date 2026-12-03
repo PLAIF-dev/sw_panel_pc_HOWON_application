@@ -26,7 +26,6 @@ export function TouchButton({
       aria-pressed={selected}
       aria-busy={busy || undefined}
     >
-      {busy && <span aria-hidden="true" className="touch-spinner" />}
       {children}
     </button>
   )

@@ -212,12 +212,6 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .keypad-variable-name { display: block; height: 26px; line-height: 26px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .virtual-keyboard .keypad-display { width: 100%; margin-top: 8px; text-align: right; }
 .table-status { padding: 24px; text-align: center; }
-.touch-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
-.test-connection > .touch-spinner { order: 1; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .touch-spinner { animation: none; }
-}
 
 .stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 6px; }
 .stepper .touch-button { padding: 0; font-size: 24px; }

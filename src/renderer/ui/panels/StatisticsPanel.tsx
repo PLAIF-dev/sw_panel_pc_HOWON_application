@@ -1,8 +1,11 @@
+import { usePagination } from '../components/usePagination'
+import { PageControls } from '../components/PageControls'
 import { useEffect, useState } from 'react'
-import { defaultRange, koreanDate, validRange, type DailyStatistics } from '../connection/dailyStatistics'
+import { defaultRange, validRange, type DailyStatistics } from '../connection/dailyStatistics'
 import { connectionError, type PanelApi, type Recipe } from '../connection/panelApi'
 import { TouchButton } from '../components/TouchButton'
 import { messages } from '../../../shared/ko-KR'
+import { CalendarField } from '../components/CalendarField'
 import { DataTable, type TableColumn } from '../components/DataTable'
 import { PanelSection } from '../components/PanelSection'
 import { PanelGrid } from '../layout/PanelGrid'
@@ -48,33 +51,36 @@ export function StatisticsPanel({ connected, recipe, read }: {
     : !recipeId ? { kind: 'empty', message: messages.selectRecipeInMonitor } as const
     : !current ? { kind: 'loading', message: messages.loadingStatistics } as const
     : current.error !== undefined ? { kind: 'error', message: current.error } as const : undefined
+  const rows = current?.rows ?? []
+  const pagination = usePagination(rows.length, 10)
+  const recipeName = recipe?.name ?? messages.unselected
   return (
     <PanelGrid panel="statistics" blocks={{
       'statistics-table': (
         <PanelSection className="statistics-panel" title={messages.dailyStatistics} titleLevel={1}
           description={messages.statisticsExplanation}
-        >
-          <div className="stats-summary">
-            <div><small>{messages.statisticsRecipe}</small><strong>{recipe?.name ?? messages.unselected}</strong></div>
-          </div>
+          detail={<div className="stats-recipe">
+            <small>{messages.statisticsRecipe}</small>
+            <button type="button" onClick={event => event.currentTarget.focus()}>{recipeName}</button>
+            <span aria-hidden="true">{recipeName}</span>
+          </div>}>
           <form className="statistics-range" onSubmit={event => {
             event.preventDefault()
-            if (valid && connected && recipeId) setRange({ ...draft })
+            if (valid && connected && recipeId) { pagination.setPage(1); setRange({ ...draft }) }
           }}>
-            <label>{messages.startDate}<input type="date" required max={koreanDate()} value={draft.start}
-              onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
-            <label>{messages.endDate}<input type="date" required max={koreanDate()} value={draft.end}
-              onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
+            <CalendarField label={messages.startDate} value={draft.start} onChange={start => setDraft({ ...draft, start })} />
+            <CalendarField label={messages.endDate} value={draft.end} onChange={end => setDraft({ ...draft, end })} />
             <TouchButton type="submit" disabled={!valid || !connected || !recipeId}>{messages.queryStatistics}</TouchButton>
             {!valid && <span role="alert">{messages.invalidStatisticsRange}</span>}
           </form>
           <DataTable
             label={messages.dailyStatistics}
             columns={columns}
-            rows={current?.rows ?? []}
+            rows={rows.slice(pagination.offset, pagination.end)}
             rowKey={(row) => row.date}
             status={status}
           />
+          {!status && <PageControls {...pagination} onChange={pagination.setPage} />}
         </PanelSection>
       ),
     }} />

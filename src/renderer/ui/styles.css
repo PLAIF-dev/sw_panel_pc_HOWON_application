@@ -148,12 +148,11 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .keypad-bottom .touch-button { min-height: var(--keypad-key-height); padding: 8px; font-size: 20px; }
 
 .statistics-panel { min-height: 0; display: flex; flex-direction: column; }
-.stats-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin: 18px 0; }
-.stats-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border: 1px solid #e5e9ef; border-radius: 9px; background: #fbfcfd; }
-.stats-summary small { color: #8c97a4; font-size: 18px; }
-.stats-summary strong { color: #344153; font-size: 18px; }
-.stats-summary strong span { color: var(--blue); }
-.stats-summary .muted-value { color: #aa8b60; font-size: 18px; }
+.stats-recipe { position: relative; display: flex; align-items: center; gap: 14px; max-width: 60%; }
+.stats-recipe small { flex: none; color: var(--muted); font-size: 18px; }
+.stats-recipe button { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-align: left; font-size: 28px; font-weight: 700; background: transparent; border: 0; cursor: pointer; }
+.stats-recipe > span { display: none; position: absolute; z-index: 3; top: 100%; right: 0; max-height: 60vh; overflow: auto; width: max-content; max-width: 100%; padding: 12px; background: white; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.stats-recipe:focus-within > span { display: block; }
 .table-scroll { flex: 1; overflow: auto; border: 1px solid #e0e5eb; border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 thead { position: sticky; top: 0; z-index: 1; background: #f7f9fb; }
@@ -291,9 +290,10 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .server-settings > .panel-content > * { flex-shrink: 0; }
 
 .statistics-range { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
-.statistics-range label { display: flex; align-items: center; gap: 8px; }
-.statistics-range input { min-height: 48px; padding: 0 12px; font: inherit; }
-.page-controls { display: flex; align-items: center; gap: 12px; }
+.calendar-field, .calendar-month, .page-controls { display: flex; align-items: center; gap: 12px; }
+.calendar-popup { position-area: bottom; margin: 6px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px #26344833; }
+.calendar-month { justify-content: space-between; margin-bottom: 12px; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, 56px); gap: 4px; text-align: center; }
 .page-controls { justify-content: center; margin-block: 12px; }
 .page-controls span { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
 .parameter-row > strong { overflow-wrap: anywhere; }

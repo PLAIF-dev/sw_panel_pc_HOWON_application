@@ -10,6 +10,7 @@ const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'prox
   'api-offline': messages.apiRequired,
   'mode-unknown': messages.checkingMode,
   'mode-changing': messages.modeChangePending,
+  'speed-changing': messages.speedApplying,
   'external-mode': messages.manualModeRequired,
   'recipe-unselected': messages.recipeRequired,
   'run-state-unknown': messages.checkingRunState,

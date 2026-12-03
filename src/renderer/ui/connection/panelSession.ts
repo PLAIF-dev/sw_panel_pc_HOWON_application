@@ -33,7 +33,8 @@ export type PanelSession = {
   changeControlMode: (mode: ControlMode) => Promise<void>
   toggleHandGuide: () => Promise<void>
   setMagnet: (arm: RobotArm, enabled: boolean) => Promise<void>
-  executeCommand: (action: RecipeCommand, recipeId: string, speed?: number) => Promise<void>
+  applySpeed: (recipeId: string, speed: number) => Promise<void>
+  executeCommand: (action: RecipeCommand, recipeId: string, resumeSpeed?: number) => Promise<void>
   readProductionSummary: PanelApi['readProductionSummary']
   readDailyStatistics: PanelApi['readDailyStatistics']
   readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
@@ -46,6 +47,10 @@ type PanelSessionDependencies = {
   hubs: PanelHubs
   abort: AbortController
   mapping?: FieldMapping
+}
+
+function isValidRunSpeed(speed: number | null | undefined): speed is number {
+  return typeof speed === 'number' && Number.isFinite(speed) && speed >= 0.01 && speed <= 1
 }
 
 export function createPanelSession(
@@ -80,7 +85,7 @@ export function createPanelSession(
     if (!apiConnected) return
     report({ proxy })
     fieldSignals.setProxy(proxy)
-    if (proxy === 'connected' && !command) void refreshSpeed()
+    if (proxy === 'connected' && !command && !snapshot.speedChangePending) void refreshSpeed()
     else if (proxy !== 'connected') {
       speedRevision++
       report({ appliedSpeed: null })
@@ -123,7 +128,8 @@ export function createPanelSession(
   async function refreshSpeed() {
     const request = ++speedRevision
     const value = await api.globalSpeed().catch(() => null)
-    if (request === speedRevision && snapshot.proxy === 'connected') report({ appliedSpeed: value })
+    if (request !== speedRevision || snapshot.proxy !== 'connected') return null
+    report({ appliedSpeed: value })
     return value
   }
 
@@ -486,7 +492,7 @@ export function createPanelSession(
       modeError = runError = null
       report({
         ...initialConnection, command, handGuidePending, modeChangePending: snapshot.modeChangePending,
-        magnetPending: snapshot.magnetPending,
+        magnetPending: snapshot.magnetPending, speedChangePending: snapshot.speedChangePending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
       await Promise.allSettled([hub.stop(), access.stop(), robotState.stop(), magnetFeedback.stop()])
@@ -581,7 +587,31 @@ export function createPanelSession(
         report({ magnetPending: pending })
       }
     },
-    async executeCommand(action, recipeId, requestedSpeed) {
+    async applySpeed(recipeId, speed) {
+      if (command || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, 'run')) {
+        throw new Error(messages.commandContextChanged)
+      }
+      if (!isValidRunSpeed(speed)) throw new Error(messages.invalidRunSpeed)
+
+      const epoch = connectionGeneration
+      speedRevision++
+      report({ speedChangePending: true })
+      try {
+        await api.setGlobalSpeed(speed, access.clientId)
+        const confirmedSpeed = await refreshSpeed()
+        if (abort.signal.aborted || epoch !== connectionGeneration || snapshot.proxy !== 'connected' ||
+          confirmedSpeed === null || Math.abs(confirmedSpeed - speed) > 0.0001) {
+          throw new Error(messages.speedConfirmationFailed)
+        }
+      } catch (error) {
+        checkHttpFailure(error)
+        if (error instanceof HttpResponseError && error.status === 409) void Promise.all([readMode(), syncRuns()])
+        throw new Error(connectionError(error), { cause: error })
+      } finally {
+        report({ speedChangePending: false })
+      }
+    },
+    async executeCommand(action, recipeId, resumeSpeed) {
       if (command || (action === 'run' && parameterWrite) || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) return
       command = action
       report({ command, commandError: null })
@@ -589,19 +619,12 @@ export function createPanelSession(
         canCommand(snapshot, recipeId, action)
       try {
         const confirmedSpeed = snapshot.restoreSpeed?.recipeId === recipeId ? snapshot.restoreSpeed.value : undefined
-        const speed = action === 'run' ? requestedSpeed ?? snapshot.appliedSpeed
-          : action === 'resume' ? requestedSpeed ?? confirmedSpeed : undefined
-        if ((action === 'run' || action === 'resume') &&
-          (typeof speed !== 'number' || !Number.isFinite(speed) || speed < 0.01 || speed > 1)) {
-          throw new Error(messages.invalidRunSpeed)
-        }
+        const speed = action === 'run' ? await refreshSpeed()
+          : action === 'resume' ? resumeSpeed ?? confirmedSpeed ?? snapshot.appliedSpeed : undefined
         const beforePause = action === 'pause' ? await api.globalSpeed().catch(() => undefined) : undefined
         if (!stillAllowed()) throw new Error(messages.commandContextChanged)
-        if (action === 'run' && typeof speed === 'number') {
-          await api.setGlobalSpeed(speed, access.clientId)
-          // 속도 변경을 완료한 뒤 서버의 실행 상태와 제어 모드를 다시 확인한다.
-          await Promise.all([readMode(), syncRuns()])
-          if (!stillAllowed()) throw new Error(messages.commandContextChanged)
+        if ((action === 'run' || action === 'resume') && !isValidRunSpeed(speed)) {
+          throw new Error(action === 'run' && speed === null ? messages.speedReadFailed : messages.invalidRunSpeed)
         }
         await api.command(action, recipeId, access.clientId,
           action === 'resume' ? speed ?? undefined : action === 'stop' ? confirmedSpeed ?? 0 : undefined)

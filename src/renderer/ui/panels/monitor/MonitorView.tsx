@@ -35,15 +35,17 @@ type MonitorViewProps = {
   onToggleHandGuide: () => void
   onSetMagnet: (arm: RobotArm, enabled: boolean) => void
   onModeChange: (mode: ControlMode) => void
-  onCommand: (action: RecipeCommand, id: string, speed?: number) => void
+  onApplySpeed: (id: string, speed: number) => Promise<void>
+  onCommand: (action: RecipeCommand, id: string, resumeSpeed?: number) => void
   onSelectRecipe: (recipeId: string) => void
 }
 
 export function MonitorView({
-  connection, favorites, selectedRecipe, readSummary, serverKey, onToggleHandGuide, onSetMagnet, onModeChange, onCommand, onSelectRecipe,
+  connection, favorites, selectedRecipe, readSummary, serverKey, onToggleHandGuide, onSetMagnet, onModeChange,
+  onApplySpeed, onCommand, onSelectRecipe,
 }: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
-  const { runs } = connection
+  const { runs, restoreSpeed } = connection
   const activeRuns = runs === null ? null : getActiveRuns(runs)
   const activeRun = activeRuns?.length === 1 ? activeRuns[0] : undefined
   const run = activeRun?.[1] ?? (selectedId ? runs?.get(selectedId) : undefined)
@@ -64,7 +66,7 @@ export function MonitorView({
         </div>
       ),
       'monitor-production': (
-        <div className="column-stack">
+        <div className="column-stack monitor-production-stack">
           <RecipeExecutionCard
             key={JSON.stringify([serverKey, selectedId, connection.state === 'connected'])}
             selectedId={selectedId}
@@ -73,9 +75,11 @@ export function MonitorView({
             phaseName={phaseName}
             blockedReasons={recipeExecutionBlockedReasons(connection, selectedId)}
             pendingCommand={connection.command}
-            suggestedSpeed={connection.restoreSpeed?.recipeId === selectedId
-              ? connection.restoreSpeed?.value ?? connection.appliedSpeed : connection.appliedSpeed}
+            appliedSpeed={connection.appliedSpeed}
+            resumeSpeed={restoreSpeed && restoreSpeed.recipeId === selectedId ? restoreSpeed.value : null}
+            speedChangePending={connection.speedChangePending}
             error={connection.commandError}
+            onApplySpeed={onApplySpeed}
             onCommand={onCommand}
           />
           <ManualControlsCard

@@ -83,7 +83,8 @@ export default function App({ transport, storagePrefix = '' }: {
           onToggleHandGuide={() => { void session.toggleHandGuide() }}
           onSetMagnet={(arm, enabled) => { void session.setMagnet(arm, enabled) }}
           onModeChange={(mode) => { void session.changeControlMode(mode) }}
-          onCommand={(action, id, speed) => { void session.executeCommand(action, id, speed) }}
+          onApplySpeed={session.applySpeed}
+          onCommand={(action, id, resumeSpeed) => { void session.executeCommand(action, id, resumeSpeed) }}
           onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
         />
       ),

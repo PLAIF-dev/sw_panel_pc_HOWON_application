@@ -25,6 +25,7 @@ export function recipeCommandBlock(connection: ServerConnectionSnapshot, recipeI
     return run === 'stopRequested' || run === 'finishing' ? 'stop-in-progress' : null
   }
 
+  if (connection.speedChangePending) return 'speed-changing'
   if (connection.proxy !== 'connected') return 'proxy-offline'
   if (connection.hubState !== 'connected') return 'hub-offline'
   if (!connection.subscribedRecipes.has(recipeId)) return 'subscription-pending'
@@ -43,7 +44,7 @@ export function canCommand(connection: ServerConnectionSnapshot, recipeId: strin
 export function controlModeBlock(connection: ServerConnectionSnapshot) {
   if (connection.state !== 'connected') return 'api-offline'
   if (connection.modeChangePending) return 'mode-changing'
-  if (connection.command || connection.handGuidePending || connection.magnetPending.size > 0) return 'command-in-progress'
+  if (connection.command || connection.speedChangePending || connection.handGuidePending || connection.magnetPending.size > 0) return 'command-in-progress'
   if (connection.mode === null) return 'mode-unknown'
   if (connection.runs === null) return 'run-state-unknown'
   if (getActiveRuns(connection.runs).length > 0) return 'active-run'
@@ -57,7 +58,7 @@ function manualControlUnavailableReason(connection: ServerConnectionSnapshot) {
   if (connection.mode !== 'manual') return messages.manualModeRequired
   if (connection.runs === null) return messages.checkingRunState
   if (getActiveRuns(connection.runs).length > 0) return messages.manualControlsRequireIdle
-  if (connection.command) return messages.anotherCommandPending
+  if (connection.command || connection.speedChangePending) return messages.anotherCommandPending
   if (connection.proxy !== 'connected') return messages.proxyDisconnected
   if (connection.access !== 'active') return messages.checkAccess
   return null

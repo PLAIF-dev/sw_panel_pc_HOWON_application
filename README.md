@@ -17,7 +17,23 @@ pnpm dev
 
 The renderer is React + TypeScript and the desktop shell uses Electron with a context-isolated preload. In 설정, enter the server IPv4 address and port. API 연결 테스트 checks the draft address, and 저장하고 연결 makes it the active target.
 
-## 서버 연결 상태
+## 패널앱 구조
+
+```mermaid
+flowchart TB
+    Main["Electron 키오스크 창"] --> App["React App"]
+    App --> Tabs["모니터 및 제어 · 파라미터 · 통계 · 설정"]
+    App <--> Store["로컬 저장소 · 서버 주소와 레시피 선택·즐겨찾기"]
+    Tabs -->|"조회·제어"| Session["PanelSession"]
+    Session -->|"연결·권한·실행 상태"| Tabs
+    Session <--> Transport["통신 인터페이스 · PanelApi / PanelHubs"]
+    Transport <--> Mock["모의 모드 · 메모리 내 서버"]
+    Transport <-->|"HTTP · 조회와 명령"| Server["설정한 서버"]
+    Transport <-->|"SignalR · 실행·로봇·시스템 파라미터·제어권"| Server
+    Server -->|"SSE · 실행 시작과 제어 모드 변경"| Transport
+```
+
+### 서버 연결 상태
 
 ```mermaid
 flowchart LR
@@ -30,6 +46,21 @@ flowchart LR
     Test["설정 · API 연결 테스트"] --> Probe["입력 중인 IP·포트로 버전 조회"]
     Probe --> Busy["조회 중 · 테스트 버튼 비활성화"]
     Probe --> Result["설정 화면 · 성공 또는 오류 메시지"]
+```
+
+### 레시피 속도 적용과 실행
+
+```mermaid
+flowchart LR
+    Draft["단계별 속도 선택"] --> Apply["속도 적용"]
+    Apply -->|"실행 전"| Write["서버 속도 설정"]
+    Write --> Check["서버 값 재조회"]
+    Check -->|"일치"| Current["적용 완료"]
+    Check -->|"확인 실패"| Error["오류 표시"]
+    Run["실행 버튼"] --> Read["서버 속도 재조회"]
+    Read -->|"속도와 실행 조건 유효"| Start["실행 요청"]
+    Apply -->|"일시정지 중"| Pending["재개 속도를 화면에 보관"]
+    Pending -->|"재개 버튼"| Resume["선택한 속도로 재개 요청"]
 ```
 
 ## React Developer Tools

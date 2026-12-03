@@ -57,6 +57,7 @@ export function usePanelSession(
       changeControlMode: (...args: Parameters<PanelSession['changeControlMode']>) => session.current?.changeControlMode(...args),
       toggleHandGuide: () => session.current?.toggleHandGuide(),
       setMagnet: (...args: Parameters<PanelSession['setMagnet']>) => session.current?.setMagnet(...args),
+      applySpeed: async (...args: Parameters<PanelSession['applySpeed']>) => activeSession().applySpeed(...args),
       executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
       readProductionSummary: async (...args: Parameters<PanelSession['readProductionSummary']>) => activeSession().readProductionSummary(...args),
       readDailyStatistics: async (...args: Parameters<PanelSession['readDailyStatistics']>) => activeSession().readDailyStatistics(...args),

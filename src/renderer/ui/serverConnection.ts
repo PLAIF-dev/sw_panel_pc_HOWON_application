@@ -53,6 +53,7 @@ export type ServerConnectionSnapshot = {
   fieldSignals: FieldSignals
   phases: ReadonlyMap<string, string>
   appliedSpeed: number | null
+  speedChangePending: boolean
   restoreSpeed: { recipeId: string; value: number } | null
 }
 
@@ -85,5 +86,6 @@ export const initialConnection: ServerConnectionSnapshot = {
   fieldSignals: unknownFieldSignals,
   phases: new Map(),
   appliedSpeed: null,
+  speedChangePending: false,
   restoreSpeed: null,
 }

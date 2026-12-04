@@ -46,8 +46,8 @@ export function BooleanToggle({
 }) {
   return (
     <div className="toggle-group" role="group" aria-label={label}>
-      <TouchButton selected={value} disabled={disabled} busy={busy} onClick={() => onChange(true)}>{messages.on}</TouchButton>
-      <TouchButton selected={!value} disabled={disabled} busy={busy} onClick={() => onChange(false)}>{messages.off}</TouchButton>
+      <TouchButton selected={value} disabled={disabled} busy={busy} onClick={() => onChange(true)}>{messages.booleanTrue}</TouchButton>
+      <TouchButton selected={!value} disabled={disabled} busy={busy} onClick={() => onChange(false)}>{messages.booleanFalse}</TouchButton>
     </div>
   )
 }

@@ -24,7 +24,7 @@ export function parameterInput(parameter: RuntimeParameter): KeyboardInput | und
 
 export function parameterDisplay(value: unknown): string {
   if (value == null) return '—'
-  if (typeof value === 'boolean') return value ? messages.on : messages.off
+  if (typeof value === 'boolean') return value ? messages.booleanTrue : messages.booleanFalse
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
@@ -55,7 +55,7 @@ export function parameterRangeLabel(kind: string): string {
     case 'float':
       return '0.00~10.00'
     case 'bool':
-      return 'ON / OFF'
+      return `${messages.booleanTrue} / ${messages.booleanFalse}`
     default:
       return '—'
   }

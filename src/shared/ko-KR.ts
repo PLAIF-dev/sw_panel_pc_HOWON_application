@@ -221,6 +221,8 @@ export const messages = {
   editedValue: "변경 값",
   unit: "단위",
   allowedRange: "허용 범위",
+  booleanTrue: "TRUE",
+  booleanFalse: "FALSE",
   parameterStatus: "상태",
   decreaseParameter: (name: string) => `${name} 줄이기`,
   increaseParameter: (name: string) => `${name} 늘리기`,

@@ -30,8 +30,8 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
   return (
     <div className="parameter-row">
       <strong title={name}>{name}</strong><span className="type-label parameter-cell-centered">{parameterTypeLabel(kind)}</span>
-      <span className="parameter-current">{parameterDisplay(parameter.value)}</span>
-      <div className="parameter-entry">
+      <span className="parameter-current parameter-cell-centered">{parameterDisplay(parameter.value)}</span>
+      <div className="parameter-entry parameter-cell-centered">
         {bool ? (
           <BooleanToggle value={value === true} label={name} disabled={!editable}
             onChange={(enabled) => { onChange(enabled); onEdit(false) }} />

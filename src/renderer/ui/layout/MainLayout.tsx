@@ -1,8 +1,8 @@
 import { messages } from '../../../shared/ko-KR'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
 import type { RobotProxyStatus } from '../robotProxyStatus'
-import { signalLabels, type FieldSignals } from '../connection/fieldSignals'
+import { signalLabels, type FieldSignals, type SignalState } from '../connection/fieldSignals'
 import type { RobotConnectionState, ServerConnectionState } from '../serverConnection'
 import type { PanelId } from './panelLayoutConfig'
 
@@ -22,6 +22,20 @@ type MainLayoutProps = {
   onTabChange: (id: PanelId) => void
 }
 
+function useAlarm(signal: SignalState) {
+  const [state, setState] = useState<'clear' | 'visible' | 'recovered' | 'acknowledged'>('clear')
+  if (signal === 'normal' && state === 'acknowledged') setState('clear')
+  if (signal === 'normal' && state === 'visible') setState('recovered')
+  if (signal === 'emergency' && (state === 'clear' || state === 'recovered')) setState('visible')
+  return {
+    visible: state === 'visible' || state === 'recovered',
+    acknowledge() {
+      if (state === 'visible') setState('acknowledged')
+      if (state === 'recovered') setState('clear')
+    },
+  }
+}
+
 export function MainLayout({
   items,
   activeTab,
@@ -38,14 +52,19 @@ export function MainLayout({
     [messages.carriageConnection, fieldSignals.carriageConnection, 'connection', signalLabels[fieldSignals.carriageConnection]],
     [messages.operationState, fieldSignals.operation, 'operation', signalLabels[fieldSignals.operation]],
   ] as const
-  const alarmSignals = [
-    [messages.robotDevice, fieldSignals.robotAlarm],
-    [messages.carriageDevice, fieldSignals.carriageAlarm],
-  ] as const
-  const alarmSources = alarmSignals.filter(([, state]) => state === 'emergency').map(([source]) => source)
-  const alarmStatus = alarmSources.length > 0 ? 'emergency'
-    : alarmSignals.every(([, state]) => state === 'normal') ? 'normal'
-      : alarmSignals.every(([, state]) => state === 'runOnly') ? 'runOnly' : 'unknown'
+  const robotAlarm = useAlarm(fieldSignals.robotAlarm)
+  const carriageAlarm = useAlarm(fieldSignals.carriageAlarm)
+  const alarmSources: string[] = []
+  if (robotAlarm.visible) alarmSources.push(messages.robotDevice)
+  if (carriageAlarm.visible) alarmSources.push(messages.carriageDevice)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const showAlarm = alarmSources.length > 0
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || !showAlarm) return
+    dialog.showModal()
+    return () => dialog.close()
+  }, [showAlarm])
 
   return (
     <div className="main-layout" data-connection-state={connectionState}>
@@ -74,19 +93,23 @@ export function MainLayout({
               </span>
             </li>
           ))}
-          <li className="gnb-alarm" data-status={alarmStatus}>
-            <span className="gnb-status-indicator" aria-hidden="true" />
-            <span>{messages.alarm}</span>
-            <span className="gnb-alarm-value">
-              {alarmStatus === 'emergency' ? alarmSources.join(' · ') : alarmStatus === 'runOnly' ? '—' : signalLabels[alarmStatus]}
-            </span>
-          </li>
         </ul>
       </header>
 
       <main className="main-layout-body">
         <div className="page-content" key={activeTab}>{activeItem?.content}</div>
       </main>
+      <dialog ref={dialogRef} className="alarm-dialog" role="alertdialog"
+        aria-labelledby="alarm-title" aria-describedby="alarm-sources" onCancel={(event) => event.preventDefault()}>
+        <h2 id="alarm-title">{messages.emergencyAlarm}</h2>
+        <ul id="alarm-sources" aria-live="polite">
+          {alarmSources.map((source) => <li key={source}>{source}</li>)}
+        </ul>
+        <button className="touch-button primary" type="button" onClick={() => {
+          robotAlarm.acknowledge()
+          carriageAlarm.acknowledge()
+        }}>{messages.acknowledgeAlarm}</button>
+      </dialog>
     </div>
   )
 }

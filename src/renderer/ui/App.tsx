@@ -144,6 +144,7 @@ export default function App({ transport, storagePrefix = '' }: {
 
   return (
     <MainLayout
+      key={baseUrl}
       items={items}
       activeTab={activeTab}
       onTabChange={changeTab}

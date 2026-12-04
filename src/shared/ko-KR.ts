@@ -254,6 +254,8 @@ export const messages = {
   probeFailure: "실패",
   invalidIp: "유효한 IPv4 주소를 입력하세요.",
   invalidPort: "1–65535 사이의 포트를 입력하세요.",
+  emergencyAlarm: "비상 알람",
+  acknowledgeAlarm: "확인",
   date: "날짜",
   productionCount: "생산량 (개)",
   errorCount: "에러 발생량 (건)",

@@ -44,6 +44,9 @@ export type ParameterMetadata = { unit?: string; min?: number; max?: number }
 
 type RecipeMapping = {
   carriageConnection?: ParameterSignal
+  // 현장 알람 원시값은 비트마스크다. 비트 정의가 확정되면 장비별 마스크와
+  // 표시 문구를 별도 상수 테이블에 명시하고, 켜진 모든 비트의 문구를 한 팝업에 누적 표시한다.
+  // 현재의 단일 상태 매핑은 장비 단위 비상 표시까지만 지원한다.
   robotAlarm?: ParameterSignal
   // 승인된 Modbus 마스터 레지스터에 연결한 런타임 파라미터를 사용한다.
   carriageAlarm?: ParameterSignal

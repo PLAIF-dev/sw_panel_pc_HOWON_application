@@ -8,7 +8,7 @@ import { usePanelSession } from './connection/usePanelSession'
 import { useServerSettings } from './connection/useServerSettings'
 import {
   maxFavoriteRecipes, readRecipePreferences, reorderFavorites, resolveRecipePreferences,
-  writeRecipePreferences, type RecipePreferences,
+  writeRecipePreferences,
 } from './recipePreferences'
 import { MainLayout, type MainTabItem } from './layout/MainLayout'
 import type { PanelId } from './layout/panelLayoutConfig'
@@ -31,6 +31,15 @@ export default function App({ transport, storagePrefix = '' }: {
   const { favorites, selected } = resolved
 
   const selectedId = selected?.recipeId ?? null
+  if (connected && connection.recipes !== null && !connection.recipesError && preferences.selected !== null && !selected) {
+    setPreferences({ ...preferences, selected: null })
+  }
+
+  const baseUrl = address?.baseUrl
+  useEffect(() => {
+    writeRecipePreferences(storagePrefix, baseUrl, preferences)
+  }, [storagePrefix, baseUrl, preferences])
+
   const parameterScope = selectedId && connection.runs
     ? isActiveRun(connection.runs.get(selectedId)) ? 'runtime' : 'idle'
     : null
@@ -39,24 +48,26 @@ export default function App({ transport, storagePrefix = '' }: {
   }, [address, selectedId, session, transport])
 
   function applyServerAddress(next: ServerAddress) {
-    if (address?.baseUrl !== next.baseUrl) setPreferences(readRecipePreferences(storagePrefix, next.baseUrl))
+    if (address?.baseUrl !== next.baseUrl) {
+      setPreferences(readRecipePreferences(storagePrefix, next.baseUrl))
+    }
     setAddress(next)
-  }
-
-  function updatePreferences(next: RecipePreferences) {
-    setPreferences(next)
-    writeRecipePreferences(storagePrefix, address?.baseUrl, next)
   }
 
   function applyFavoriteOrder(ids: string[]) {
     const next = reorderFavorites(preferences, resolved, ids)
-    if (next) updatePreferences(next)
+    if (next) setPreferences(next)
   }
 
   function toggleFavorite(id: string) {
     const saved = preferences.favorites
-    const next = saved.includes(id) ? saved.filter((favorite) => favorite !== id) : [...saved, id]
-    if (next.length <= maxFavoriteRecipes) updatePreferences({ ...preferences, favorites: next })
+    const removing = saved.includes(id)
+    const next = removing ? saved.filter((favorite) => favorite !== id) : [...saved, id]
+    if (next.length > maxFavoriteRecipes) return
+    setPreferences({
+      favorites: next,
+      selected: removing && preferences.selected === id ? null : preferences.selected,
+    })
   }
 
   function refreshRecipes() {
@@ -85,7 +96,7 @@ export default function App({ transport, storagePrefix = '' }: {
           onModeChange={(mode) => { void session.changeControlMode(mode) }}
           onApplySpeed={session.applySpeed}
           onCommand={(action, id, resumeSpeed) => { void session.executeCommand(action, id, resumeSpeed) }}
-          onSelectRecipe={(id) => updatePreferences({ ...preferences, selected: id })}
+          onSelectRecipe={(id) => setPreferences({ ...preferences, selected: id })}
         />
       ),
     },

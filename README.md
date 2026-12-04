@@ -71,7 +71,7 @@ For a custom Chrome profile location, set `REACT_DEVTOOLS_PATH` to the unpacked 
 
 ## Mock transport
 
-`pnpm dev` connects to the configured server. Run `VITE_PANEL_TRANSPORT=mock pnpm dev` to use in-memory HTTP and SignalR implementations with separate settings and favorites. In 설정, add 모의 레시피 to favorites, then start it in 모니터 및 제어 to try the runtime parameter editor.
+`pnpm dev` connects to the configured server. Run `VITE_PANEL_TRANSPORT=mock pnpm dev` to use in-memory HTTP and SignalR implementations with separate settings and favorites. In 설정, add 모의 레시피 to favorites, then select and start it in 모니터 및 제어 to try the runtime parameter editor.
 
 ## Windows touch panel
 

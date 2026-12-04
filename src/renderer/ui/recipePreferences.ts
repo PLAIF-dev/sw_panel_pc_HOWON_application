@@ -13,9 +13,10 @@ export function readRecipePreferences(storagePrefix: string, baseUrl?: string): 
     const data = JSON.parse(localStorage.getItem(storageKey(storagePrefix, baseUrl)) ?? 'null')
     if (Array.isArray(data?.favorites)) {
       const ids = data.favorites.filter((id: unknown): id is string => typeof id === 'string')
+      const favorites = [...new Set<string>(ids)].slice(0, maxFavoriteRecipes)
       return {
-        favorites: [...new Set<string>(ids)].slice(0, maxFavoriteRecipes),
-        selected: typeof data.selected === 'string' ? data.selected : null,
+        favorites,
+        selected: favorites.includes(data.selected) ? data.selected : null,
       }
     }
   } catch {
@@ -33,7 +34,7 @@ export function resolveRecipePreferences(recipes: readonly Recipe[], preferences
     const recipe = recipes.find(({ recipeId }) => recipeId === id)
     return recipe ? [recipe] : []
   })
-  const selected = recipes.find(({ recipeId }) => recipeId === preferences.selected) ?? favorites[0] ?? null
+  const selected = favorites.find(({ recipeId }) => recipeId === preferences.selected) ?? null
   return { favorites, selected }
 }
 
@@ -50,6 +51,6 @@ export function reorderFavorites(
   const order = orderedIds[Symbol.iterator]()
   return {
     favorites: preferences.favorites.map((id) => visibleIds.has(id) ? order.next().value ?? id : id),
-    selected: resolved.selected?.recipeId ?? preferences.selected,
+    selected: preferences.selected,
   }
 }

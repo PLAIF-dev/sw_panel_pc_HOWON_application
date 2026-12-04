@@ -15,7 +15,7 @@ pnpm dev
 
 `pnpm build` creates a distributable for the current platform. `pnpm build:dir` creates an unpacked app for a quick local packaging check.
 
-The renderer is React + TypeScript and the desktop shell uses Electron with a context-isolated preload. In 설정, enter the server IPv4 address and port. API 연결 테스트 checks the draft address, and 저장하고 연결 makes it the active target.
+The renderer is React + TypeScript and the desktop shell uses Electron with a context-isolated preload. In 설정, enter the server IPv4 address and port. 연결 테스트 checks the draft address, and 저장하고 연결 makes it the active target.
 
 ## 패널앱 구조
 
@@ -43,9 +43,9 @@ flowchart LR
     HTTP -->|"초기 상태"| Proxy["로봇 프록시 상태"]
     Hub -->|"상태 변경"| Proxy
     Proxy --> GNB["상단 · 서버 연결"]
-    Test["설정 · API 연결 테스트"] --> Probe["입력 중인 IP·포트로 버전 조회"]
-    Probe --> Busy["조회 중 · 테스트 버튼 비활성화"]
-    Probe --> Result["설정 화면 · 성공 또는 오류 메시지"]
+    Test["설정 · 연결 테스트"] --> Probe["입력 중인 IP·포트로 버전 조회"]
+    Probe --> Busy["조회 중 · 버튼 오른쪽 스피너와 중복 요청 차단"]
+    Probe --> Result["버튼 배경색 변경 · 오른쪽에 성공 또는 실패 표시"]
 ```
 
 ### 레시피 속도 적용과 실행

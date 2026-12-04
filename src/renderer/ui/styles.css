@@ -208,9 +208,20 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .favorites-panel .recipe-button, .favorite-slot > b { overflow-wrap: anywhere; }
 .all-recipes .recipe-button { padding-right: 61px; text-align: left; overflow-wrap: anywhere; }
 .save-connect + .save-connect { margin-top: 9px; }
-.probe-message { margin: 12px 0 0; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
-.probe-message.success { color: #23733b; }
-.probe-message.error, .keypad-error { color: #a33b32; }
+.probe-button { position: relative; justify-content: flex-start; padding-inline-end: 64px; }
+.probe-button .probe-indicator { position: absolute; inset-inline-end: 14px; width: 42px; display: grid; place-items: center; opacity: 1; }
+.probe-button[data-state="success"] { --probe-color: var(--green); }
+.probe-button[data-state="error"] { --probe-color: var(--red); }
+.probe-button:is([data-state="success"], [data-state="error"]) {
+  background-color: color-mix(in srgb, var(--probe-color) 20%, transparent);
+  border-color: var(--probe-color);
+  color: #000;
+}
+.probe-spinner { animation: probe-spin 1s linear infinite; }
+@keyframes probe-spin { to { transform: rotate(360deg); } }
+.server-input[aria-invalid="true"] { border-color: var(--red); margin-bottom: 4px; }
+.server-settings small[role="alert"] { display: block; margin-bottom: 12px; }
+.server-settings small[role="alert"], .keypad-error { color: var(--status-negative); }
 .virtual-keyboard { --keypad-key-height: clamp(72px, 8.5vh, 92px); }
 .virtual-keyboard fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .virtual-keyboard .keypad-label { display: block; }

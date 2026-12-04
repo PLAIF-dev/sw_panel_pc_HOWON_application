@@ -13,6 +13,7 @@ export function useServerSettings(
 ) {
   const [draft, setDraft] = useState(() => readServerInputs(storagePrefix))
   const [probe, setProbe] = useState<ServerProbe | null>(null)
+  const [showInputErrors, setShowInputErrors] = useState(false)
   const probeAbort = useRef<AbortController | null>(null)
   useEffect(() => () => probeAbort.current?.abort(), [])
 
@@ -27,14 +28,9 @@ export function useServerSettings(
     clearProbe()
   }
 
-  function readDraftAddress() {
-    const address = parseServerAddress(draft.ip, draft.port)
-    if (!address) setProbe({ kind: 'error', message: messages.invalidServerAddress })
-    return address
-  }
-
   function save() {
-    const address = readDraftAddress()
+    const address = parseServerAddress(draft.ip, draft.port)
+    setShowInputErrors(!address)
     if (!address) return
 
     clearProbe()
@@ -45,8 +41,11 @@ export function useServerSettings(
 
   async function testConnection() {
     clearProbe()
-    const address = readDraftAddress()
-    if (!address) return
+    const address = parseServerAddress(draft.ip, draft.port)
+    if (!address) {
+      setProbe({ kind: 'error', message: messages.invalidServerAddress })
+      return
+    }
 
     const controller = new AbortController()
     probeAbort.current = controller
@@ -62,5 +61,5 @@ export function useServerSettings(
     }
   }
 
-  return { ...draft, probe, updateInput, save, testConnection }
+  return { ...draft, probe, showInputErrors, updateInput, save, testConnection }
 }

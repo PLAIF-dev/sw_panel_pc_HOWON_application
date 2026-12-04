@@ -15,7 +15,7 @@
 }
 
 .configured-grid-monitor .execution-panel .command-message[role='alert'] {
-  color: #a33b32;
+  color: var(--status-negative);
 }
 
 .configured-grid-monitor .execution-panel .run-actions .touch-button:disabled {

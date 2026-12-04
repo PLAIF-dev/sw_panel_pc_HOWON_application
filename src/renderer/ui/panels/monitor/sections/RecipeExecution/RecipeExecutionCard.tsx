@@ -88,12 +88,12 @@ export function RecipeExecutionCard({
       <PanelSection className="execution-panel" title={messages.executionControls} overlay={overlay}>
         <div className="run-actions">
           {recipeExecutionCommands.map((action) => {
-            const { label, variant } = recipeExecutionActions[action]
+            const { icon: Icon, label, variant } = recipeExecutionActions[action]
             return (
               <TouchButton key={action} variant={variant} busy={pendingCommand === action}
                 disabled={blockedReasons[action] !== null || ((action === 'run' || action === 'resume') && unappliedSpeed)}
                 onClick={() => command(action)}>
-                {label}
+                <Icon size={24} aria-hidden="true" />{label}
               </TouchButton>
             )
           })}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { messages } from '../../shared/ko-KR'
 import { fieldMapping } from './connection/fieldSignals'
+import { sampleAlarmMasks } from './connection/sampleAlarmMasks'
 import { isActiveRun } from './connection/recipeCommands'
 import type { PanelTransportFactory } from './connection/panelTransport'
 import { readServerAddress, type ServerAddress } from './connection/serverAddress'
@@ -21,6 +22,7 @@ export default function App({ transport, storagePrefix = '' }: {
   transport: PanelTransportFactory
   storagePrefix?: string
 }) {
+  const [testAlarms, setTestAlarms] = useState({ robot: 0, carriage: 0 })
   const [activeTab, setActiveTab] = useState<PanelId>('monitor')
   const [address, setAddress] = useState(() => readServerAddress(storagePrefix))
   const [preferences, setPreferences] = useState(() => readRecipePreferences(storagePrefix, address?.baseUrl))
@@ -50,6 +52,7 @@ export default function App({ transport, storagePrefix = '' }: {
   function applyServerAddress(next: ServerAddress) {
     if (address?.baseUrl !== next.baseUrl) {
       setPreferences(readRecipePreferences(storagePrefix, next.baseUrl))
+      if (import.meta.env.DEV) setTestAlarms({ robot: 0, carriage: 0 })
     }
     setAddress(next)
   }
@@ -134,6 +137,12 @@ export default function App({ transport, storagePrefix = '' }: {
           favorites={favorites}
           atFavoriteCapacity={preferences.favorites.length >= maxFavoriteRecipes}
           serverSettings={serverSettings}
+          alarmTest={import.meta.env.DEV ? {
+            robot: Boolean(testAlarms.robot),
+            carriage: Boolean(testAlarms.carriage),
+            setBoth: (active) => setTestAlarms(active ? sampleAlarmMasks : { robot: 0, carriage: 0 }),
+            toggle: (source) => setTestAlarms((previous) => ({ ...previous, [source]: previous[source] ? 0 : sampleAlarmMasks[source] })),
+          } : undefined}
           onRefreshRecipes={refreshRecipes}
           onApplyFavoriteOrder={applyFavoriteOrder}
           onToggleFavorite={toggleFavorite}
@@ -152,6 +161,7 @@ export default function App({ transport, storagePrefix = '' }: {
       proxy={connection.proxy}
       robotConnection={connection.robotControl.connection}
       fieldSignals={connection.fieldSignals}
+      testAlarms={import.meta.env.DEV ? testAlarms : undefined}
     />
   )
 }

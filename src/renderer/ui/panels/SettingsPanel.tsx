@@ -14,6 +14,12 @@ type SettingsPanelProps = {
   connection: ServerConnectionSnapshot
   favorites: Recipe[]
   atFavoriteCapacity: boolean
+  alarmTest?: {
+    robot: boolean
+    carriage: boolean
+    toggle: (source: 'robot' | 'carriage') => void
+    setBoth: (active: boolean) => void
+  }
   serverSettings: ReturnType<typeof useServerSettings>
   onRefreshRecipes: () => void
   onApplyFavoriteOrder: (ids: string[]) => void
@@ -21,11 +27,12 @@ type SettingsPanelProps = {
 }
 
 export function SettingsPanel({
-  connection, favorites, atFavoriteCapacity, serverSettings, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite,
+  connection, favorites, atFavoriteCapacity, serverSettings, alarmTest, onRefreshRecipes, onApplyFavoriteOrder, onToggleFavorite,
 }: SettingsPanelProps) {
   const pagination = usePagination(connection.recipes?.length, 9)
   const { ip, port, probe, showInputErrors, updateInput, save, testConnection } = serverSettings
 
+  const anyTestAlarm = alarmTest?.robot || alarmTest?.carriage
   const ipError = showInputErrors && !validIp(ip)
   const portError = showInputErrors && !validPort(port)
 
@@ -67,6 +74,19 @@ export function SettingsPanel({
               {probe?.kind === 'error' && messages.probeFailure}
             </span>
           </TouchButton>
+          {import.meta.env.DEV && alarmTest && (
+            <div className="alarm-test-controls" role="group" aria-labelledby="alarm-test-heading">
+              <h3 id="alarm-test-heading">알람 검증 (개발용)</h3>
+              {(['robot', 'carriage'] as const).map((source) => (
+                <TouchButton key={source} selected={alarmTest[source]} onClick={() => alarmTest.toggle(source)}>
+                  {source === 'robot' ? messages.robotDevice : messages.carriageDevice} {alarmTest[source] ? '복구' : '알람 발생'}
+                </TouchButton>
+              ))}
+              <TouchButton className="alarm-test-both" onClick={() => alarmTest.setBoth(!anyTestAlarm)}>
+                {anyTestAlarm ? '테스트 알람 전체 복구' : '로봇·캐리지 동시 발생'}
+              </TouchButton>
+            </div>
+          )}
         </PanelSection>
       ),
     }} />

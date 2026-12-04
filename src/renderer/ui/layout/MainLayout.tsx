@@ -4,6 +4,7 @@ import panelLogo from '../../assets/panel-logo.png'
 import type { RobotProxyStatus } from '../robotProxyStatus'
 import { signalLabels, type FieldSignals, type SignalState } from '../connection/fieldSignals'
 import type { RobotConnectionState, ServerConnectionState } from '../serverConnection'
+import { sampleAlarmBits, type SampleAlarmMasks } from '../connection/sampleAlarmMasks'
 import type { PanelId } from './panelLayoutConfig'
 
 export type MainTabItem = {
@@ -18,6 +19,7 @@ type MainLayoutProps = {
   connectionState: ServerConnectionState
   proxy: RobotProxyStatus
   robotConnection: RobotConnectionState
+  testAlarms?: SampleAlarmMasks
   fieldSignals: FieldSignals
   onTabChange: (id: PanelId) => void
 }
@@ -36,6 +38,16 @@ function useAlarm(signal: SignalState) {
   }
 }
 
+function usePendingBits(mask: number) {
+  const [previous, setPrevious] = useState(0)
+  const [pending, setPending] = useState(0)
+  if (previous !== mask) {
+    setPrevious(mask)
+    setPending(pending | (mask & ~previous))
+  }
+  return { pending, acknowledge: () => setPending(0) }
+}
+
 export function MainLayout({
   items,
   activeTab,
@@ -43,6 +55,7 @@ export function MainLayout({
   proxy,
   robotConnection,
   fieldSignals,
+  testAlarms,
   onTabChange,
 }: MainLayoutProps) {
   const activeItem = items.find(({ id }) => id === activeTab)
@@ -54,9 +67,19 @@ export function MainLayout({
   ] as const
   const robotAlarm = useAlarm(fieldSignals.robotAlarm)
   const carriageAlarm = useAlarm(fieldSignals.carriageAlarm)
+  const testRobot = usePendingBits(testAlarms?.robot ?? 0)
+  const testCarriage = usePendingBits(testAlarms?.carriage ?? 0)
   const alarmSources: string[] = []
   if (robotAlarm.visible) alarmSources.push(messages.robotDevice)
   if (carriageAlarm.visible) alarmSources.push(messages.carriageDevice)
+  if (import.meta.env.DEV) {
+    for (const { bit, message } of sampleAlarmBits.robot) {
+      if (testRobot.pending & bit) alarmSources.push(message)
+    }
+    for (const { bit, message } of sampleAlarmBits.carriage) {
+      if (testCarriage.pending & bit) alarmSources.push(message)
+    }
+  }
   const dialogRef = useRef<HTMLDialogElement>(null)
   const showAlarm = alarmSources.length > 0
   useLayoutEffect(() => {
@@ -108,6 +131,8 @@ export function MainLayout({
         <button className="touch-button primary" type="button" onClick={() => {
           robotAlarm.acknowledge()
           carriageAlarm.acknowledge()
+          testRobot.acknowledge()
+          testCarriage.acknowledge()
         }}>{messages.acknowledgeAlarm}</button>
       </dialog>
     </div>

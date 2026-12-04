@@ -185,6 +185,9 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .all-recipes .touch-button { min-height: 71px; justify-content: space-between; padding: 10px 14px; font-size: 18px; }
 .all-recipes .touch-button.in-favorites { border-color: #5f7da6; color: #425f87; background: #f5f8fd; }
 .all-recipes .touch-button:disabled { opacity: 1; cursor: default; }
+.alarm-test-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: auto; padding-top: 24px; }
+.alarm-test-both { grid-column: 1 / -1; }
+.alarm-test-controls h3 { grid-column: 1 / -1; margin: 0; font-size: 18px; }
 .server-settings { display: flex; flex-direction: column; }
 .input-label { margin: 0 0 7px; color: #596777; font-size: 18px; font-weight: 650; }
 .server-input { width: 100%; min-height: 59px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; padding: 12px 14px; border: 1px solid #ccd5df; border-radius: 8px; background: #fff; color: #344256; font-size: 18px; text-align: left; cursor: text; }

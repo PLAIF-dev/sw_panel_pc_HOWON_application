@@ -47,7 +47,7 @@ export function ProductionSummaryCard({ recipe, connected, read, runState }: {
     return () => { abort.abort(); clearTimeout(timer) }
   }, [recipeId, connected, read, runState])
   const overlay = !connected ? messages.apiRequired : !recipe ? messages.noRecipeSelected
-    : error ?? (!summary ? messages.loadingStatistics : undefined)
+    : error ?? (!summary ? messages.loadingProduction : undefined)
   return (
     <PanelSection className="summary-panel" title={messages.productionMonitor}
       overlay={overlay}>

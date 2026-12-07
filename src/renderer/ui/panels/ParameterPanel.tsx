@@ -165,7 +165,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
           titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}>
           {!connected && <p className="empty-note">{messages.apiRequired}</p>}
           {connected && !recipeId && <p className="empty-note">{messages.selectRecipeInMonitor}</p>}
-          {connected && recipeId && !scope && <p className="empty-note" role="status">{messages.parameterRunStatePending}</p>}
+          {connected && recipeId && !scope && <p className="empty-note" role="status">{messages.checkingRunState}</p>}
           {connected && recipeId && scope && load.kind === 'loading' && <p className="empty-note" role="status">{messages.loadingParameters}</p>}
           {connected && recipeId && load.kind === 'error' && <p className="empty-note" role="alert">{load.message}</p>}
           {load.kind === 'loaded' && parameters.length === 0 && <p className="empty-note">{messages.emptyParameters}</p>}

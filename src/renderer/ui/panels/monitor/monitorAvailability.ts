@@ -12,7 +12,7 @@ const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'prox
   'mode-changing': messages.modeChangePending,
   'speed-changing': messages.speedApplying,
   'external-mode': messages.manualModeRequired,
-  'recipe-unselected': messages.recipeRequired,
+  'recipe-unselected': messages.noRecipeSelected,
   'run-state-unknown': messages.checkingRunState,
   'recipe-unavailable': messages.checkCatalog,
   'no-active-run': messages.noRunToStop,
@@ -58,6 +58,6 @@ export function controlModeUnavailableReason(connection: ServerConnectionSnapsho
 export function favoritesNotice(connection: ServerConnectionSnapshot) {
   if (connection.state !== 'connected') return messages.apiRequired
   if (connection.recipesError) return messages.catalogLoadFailed
-  if (connection.recipes === null) return messages.catalogLoading
+  if (connection.recipes === null) return messages.loadingRecipes
   return messages.registerFavorites
 }

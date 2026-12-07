@@ -163,7 +163,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
       'parameter-editor': (
         <PanelSection className="parameter-panel" title={messages.runtimeParameters} titleLevel={1}
           titleAccessory={selectedRecipe && <span className="recipe-tag">{selectedRecipe.name}</span>}>
-          {!connected && <p className="empty-note">{messages.checkApiInSettings}</p>}
+          {!connected && <p className="empty-note">{messages.apiRequired}</p>}
           {connected && !recipeId && <p className="empty-note">{messages.selectRecipeInMonitor}</p>}
           {connected && recipeId && !scope && <p className="empty-note" role="status">{messages.parameterRunStatePending}</p>}
           {connected && recipeId && scope && load.kind === 'loading' && <p className="empty-note" role="status">{messages.loadingParameters}</p>}

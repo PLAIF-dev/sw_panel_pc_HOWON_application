@@ -48,7 +48,7 @@ export function usePanelSession(
 
   const actions = useMemo(() => {
     function activeSession() {
-      if (!session.current) throw new Error(messages.checkApi)
+      if (!session.current) throw new Error(messages.apiRequired)
       return session.current
     }
     return {

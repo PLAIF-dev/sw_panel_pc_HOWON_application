@@ -100,7 +100,7 @@ export function FavoriteSettingsSection({
         </div>
         <TouchButton disabled={!online} onClick={onRefreshRecipes}>{messages.refreshCatalog}</TouchButton>
       </div>
-      {!online && <p className="empty-note">{messages.connectToLoadRecipes}</p>}
+      {!online && <p className="empty-note">{messages.apiRequired}</p>}
       {online && connection.recipesError && <p className="empty-note" role="alert">{connection.recipesError}</p>}
       {online && !connection.recipes && !connection.recipesError && <p className="empty-note" role="status">{messages.loadingRecipes}</p>}
       {connection.recipes?.length === 0 && <p className="empty-note">{messages.emptyCatalog}</p>}

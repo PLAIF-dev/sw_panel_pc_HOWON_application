@@ -48,7 +48,7 @@ export function StatisticsPanel({ connected, recipe, read }: {
     return () => controller.abort()
   }, [connected, recipeId, range, read])
   const current = result?.range === range ? result : undefined
-  const status = !connected ? { kind: 'empty', message: messages.checkApiInSettings } as const
+  const status = !connected ? { kind: 'empty', message: messages.apiRequired } as const
     : !recipeId ? { kind: 'empty', message: messages.selectRecipeInMonitor } as const
     : !current ? { kind: 'loading', message: messages.loadingStatistics } as const
     : current.error !== undefined ? { kind: 'error', message: current.error } as const : undefined

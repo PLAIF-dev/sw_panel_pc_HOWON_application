@@ -651,7 +651,7 @@ export function createPanelSession(
     readDailyStatistics: api.readDailyStatistics,
     async readParameters(recipeId, scope, signal) {
       await parameterWrite
-      if (abort.signal.aborted || !apiConnected) throw new Error(messages.checkApi)
+      if (abort.signal.aborted || !apiConnected) throw new Error(messages.apiRequired)
       try {
         if (!snapshot.runs || isActiveRun(snapshot.runs.get(recipeId)) !== (scope === 'runtime')) {
           throw new Error(messages.parameterRunStateChanged)

@@ -9,11 +9,19 @@ export default defineConfig({
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
-    build: { rollupOptions: { input: { index: resolve('src/preload/index.ts') } } },
+    build: {
+      rollupOptions: {
+        input: { index: resolve('src/preload/index.ts') },
+        output: { format: 'cjs', entryFileNames: '[name].cjs' },
+      },
+    },
   },
   renderer: {
     root: 'src/renderer',
     plugins: [react()],
     build: { rollupOptions: { input: resolve('src/renderer/index.html') } },
+    // server: {
+    //   host: '192.168.7.236',
+    // }
   },
 })

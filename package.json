@@ -52,7 +52,8 @@
   },
   "build": {
     "appId": "kr.co.kia.partner.desktop",
-    "productName": "Kia Partner",
+    "productName": "PLAIF",
+    "copyright": "Copyright © PLAIF",
     "directories": {
       "output": "release"
     },

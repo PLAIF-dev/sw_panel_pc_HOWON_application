@@ -7,14 +7,14 @@ import type { RecipeCommand } from '../../connection/panelApi'
 type RecipeExecutionAction = {
   icon: LucideIcon
   label: string
-  variant?: ComponentProps<typeof TouchButton>['variant']
+  variant: NonNullable<ComponentProps<typeof TouchButton>['variant']>
 }
 
 export const recipeExecutionActions: Record<RecipeCommand, RecipeExecutionAction> = {
   run: { icon: Play, label: messages.run, variant: 'primary' },
-  pause: { icon: Pause, label: messages.pause },
-  resume: { icon: StepForward, label: messages.resume },
-  stop: { icon: Square, label: messages.stop, variant: 'danger-outline' },
+  pause: { icon: Pause, label: messages.pause, variant: 'warning' },
+  resume: { icon: StepForward, label: messages.resume, variant: 'primary' },
+  stop: { icon: Square, label: messages.stop, variant: 'danger' },
 }
 
 export const recipeExecutionCommands = Object.keys(recipeExecutionActions) as RecipeCommand[]

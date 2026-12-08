@@ -95,7 +95,10 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .run-actions { flex: 1 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
 .run-actions .touch-button { min-height: 82px; white-space: nowrap; font-size: 22px; }
 .run-actions .primary { background: var(--blue); }
-.touch-button.danger-outline:not(:disabled) { border-color: var(--status-negative); color: var(--status-negative); }
+.touch-button.warning:enabled { border-color: #854000; background: var(--status-paused); color: #fff; }
+.touch-button.warning:enabled:hover { border-color: #713600; background: #903d00; }
+.touch-button.danger:enabled { border-color: #9f1723; background: #bd1d2a; color: #fff; }
+.touch-button.danger:enabled:hover { border-color: #84131d; background: #a41824; }
 .helper-text { margin: 12px 2px 0; color: #969fac; font-size: 18px; }
 .summary-panel { flex: .5 0 auto; display: flex; flex-direction: column; }
 .manual-panel { flex: 1 0 auto; display: flex; flex-direction: column; }

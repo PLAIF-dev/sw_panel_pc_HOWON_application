@@ -2,7 +2,7 @@ import { messages } from '../../../shared/ko-KR'
 import type { ComponentPropsWithoutRef } from 'react'
 
 type TouchButtonProps = ComponentPropsWithoutRef<'button'> & {
-  variant?: 'primary' | 'danger-outline'
+  variant?: 'primary' | 'warning' | 'danger'
   selected?: boolean
   busy?: boolean
 }

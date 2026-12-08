@@ -8,6 +8,8 @@ type CommandBlock = NonNullable<ReturnType<typeof recipeCommandBlock>>
 
 const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'proxy-offline'>, string> = {
   'api-offline': messages.apiRequired,
+  'robot-inactive': messages.robotInactive,
+  'robot-state-unknown': messages.handGuideAwaitingStatus,
   'mode-unknown': messages.checkingMode,
   'mode-changing': messages.modeChangePending,
   'speed-changing': messages.speedApplying,

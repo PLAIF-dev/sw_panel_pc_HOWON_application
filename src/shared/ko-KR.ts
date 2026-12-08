@@ -164,7 +164,7 @@ export const messages = {
   handGuideConfirmationTimeout: "좌·우 핸드 가이드 상태를 시간 안에 확인하지 못했습니다.",
   handGuideEmergencyStop: "비상 정지 중",
   handGuideAwaitingStatus: "로봇 상태 확인 중",
-  handGuideControlManagerRequired: "컨트롤 매니저 활성화 필요",
+  robotInactive: "로봇 비활성화 상태",
   enableHandGuiding: "핸드 가이드 켜기",
   leftMagnet: "왼팔 전자석",
   rightMagnet: "오른팔 전자석",

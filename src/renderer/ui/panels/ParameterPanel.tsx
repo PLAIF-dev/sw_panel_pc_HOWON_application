@@ -170,7 +170,7 @@ export function ParameterPanel({ connected, mapping, scope, runtimeSubscribed, r
           {connected && recipeId && load.kind === 'error' && <p className="empty-note" role="alert">{load.message}</p>}
           {load.kind === 'loaded' && parameters.length === 0 && <p className="empty-note">{messages.emptyParameters}</p>}
           {parameters.length > 0 && <div className="parameter-table" aria-busy={saving} inert={saving}>
-            <div className="parameter-head"><span>{messages.parameterName}</span><span className="parameter-cell-centered">{messages.parameterType}</span><span className="parameter-cell-centered">{messages.currentValue}</span>
+            <div className="parameter-head"><span>{messages.parameterName}</span><span className="parameter-cell-centered">{messages.currentValue}</span>
               <span className="parameter-cell-centered">{messages.editedValue}</span><span className="parameter-cell-centered">{messages.unit}</span><span className="parameter-cell-centered">{messages.allowedRange}</span><span>{messages.parameterStatus}</span></div>
             {parameters.slice(pagination.offset, pagination.end).map((parameter) => (
               <ParameterRow key={parameter.id}

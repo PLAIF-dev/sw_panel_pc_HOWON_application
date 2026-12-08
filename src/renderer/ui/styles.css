@@ -127,12 +127,12 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 
 .parameter-panel { display: flex; flex-direction: column; }
 .parameter-table { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--line); }
-.parameter-head, .parameter-row { display: grid; grid-template-columns: minmax(160px, 1.3fr) 84px minmax(96px, .7fr) minmax(235px, 1.25fr) 62px minmax(104px, .75fr) minmax(104px, .8fr); align-items: center; gap: 12px; }
+.parameter-head, .parameter-row { display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(96px, .7fr) minmax(235px, 1.25fr) 62px minmax(104px, .75fr) minmax(104px, .8fr); align-items: center; gap: 12px; }
 .parameter-head { min-height: 46px; padding: 0 13px; color: #526174; font-size: 18px; font-weight: 700; }
 .parameter-row { height: 72px; grid-template-rows: minmax(0, 1fr); padding: 4px 13px; border-top: 1px solid #edf0f3; }
 .parameter-cell-centered { text-align: center; }
 .parameter-row > strong { font-size: 18px; font-weight: 650; }
-.type-label { color: #526174; font-size: 18px; }
+.parameter-placeholder { color: #526174; font-size: 18px; }
 .toggle-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .value-field { width: 100%; height: 60px; overflow: auto; padding: 9px 13px; border: 2px solid var(--button-border); border-radius: 7px; background: #fff; color: #253244; font: inherit; text-align: inherit; overflow-wrap: anywhere; cursor: pointer; }
 .parameter-current, .value-field, .parameter-range, .change-state, .parameter-row .parameter-error { font-size: 22px; }
@@ -376,7 +376,6 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .page-controls span { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
 .parameter-row > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .parameter-row > span { max-height: 100%; overflow: auto; }
-.parameter-row .type-label { white-space: pre-line; line-height: 1.2; }
 .parameter-row .parameter-error { margin: 0; }
 .parameter-panel .recipe-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .parameter-panel .section-heading-title { min-width: 0; }

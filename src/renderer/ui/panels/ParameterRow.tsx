@@ -3,7 +3,7 @@ import { PanelInput } from '../components/PanelInput'
 import { BooleanToggle, TouchButton } from '../components/TouchButton'
 import type { ParameterMetadata } from '../connection/fieldSignals'
 import type { ParameterValue, RuntimeParameter } from '../connection/panelApi'
-import { numericDraft, parameterDisplay, parameterInput, parameterTypeLabel, parameterRangeLabel, validateParameter } from './parameterValue'
+import { numericDraft, parameterDisplay, parameterInput, parameterRangeLabel, validateParameter } from './parameterValue'
 
 type ParameterRowProps = {
   parameter: RuntimeParameter
@@ -29,7 +29,7 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
   const increment = integer === null || integer >= 9223372036854775807n ? null : numericDraft(kind, String(integer + 1n))
   return (
     <div className="parameter-row">
-      <strong title={name}>{name}</strong><span className="type-label parameter-cell-centered">{parameterTypeLabel(kind)}</span>
+      <strong title={name}>{name}</strong>
       <span className="parameter-current parameter-cell-centered">{parameterDisplay(parameter.value)}</span>
       <div className="parameter-entry parameter-cell-centered">
         {bool ? (
@@ -45,7 +45,7 @@ export function ParameterRow({ parameter, meta, draft, failure, editable, editin
             {stepper && <TouchButton aria-label={messages.increaseParameter(name)} disabled={!editable || increment === null || !!validateParameter(increment, meta)}
               onClick={() => { if (increment !== null) onChange(increment); onEdit(false) }}>＋</TouchButton>}
           </div>
-        ) : <span className="type-label">—</span>}
+        ) : <span className="parameter-placeholder">—</span>}
       </div>
       <span className="parameter-cell-centered">{meta?.unit ?? '—'}</span>
       <span className="parameter-range parameter-cell-centered">{parameterRangeLabel(kind)}</span>

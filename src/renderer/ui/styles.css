@@ -121,7 +121,8 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .manual-panel .touch-button { font-size: 24px; }
 .magnet-card .touch-button { min-height: 76px; }
 .magnet-status { color: var(--status-header-default); font-size: 14px; }
-.magnet-card-heading .magnet-status { text-align: end; }
+.magnet-card-heading .magnet-status { padding: 3px 8px; border-radius: 5px; background: #edf0f4; font-weight: 700; text-align: end; }
+.magnet-card-heading .magnet-status[data-on='true'] { background: #e2f3e9; color: #11683d; }
 .magnet-error { margin-top: 8px; color: var(--status-negative); }
 
 .parameter-panel { display: flex; flex-direction: column; }

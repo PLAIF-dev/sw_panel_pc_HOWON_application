@@ -22,10 +22,9 @@ type RecipeExecutionCardProps = {
   onCommand: (action: RecipeCommand, recipeId: string, resumeSpeed?: number) => void
 }
 
-const speedSteps = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+const minSpeedPercent = 1
+const maxSpeedPercent = 100
 const formatSpeed = (speed: number | null) => speed === null ? '—' : `${Number((speed * 100).toFixed(2))}%`
-const closestSpeedStep = (speed: number) => speedSteps.reduce((closest, step, index) =>
-  Math.abs(step / 100 - speed) < Math.abs(speedSteps[closest] / 100 - speed) ? index : closest, 0)
 
 export function RecipeExecutionCard({
   selectedId, runLabel, runState, phaseName, blockedReasons, pendingCommand,
@@ -47,9 +46,10 @@ export function RecipeExecutionCard({
   const baseSpeed = editingResume ? confirmedResumeSpeed ?? resumeSpeed : appliedSpeed
   const selectedSpeed = draft ?? baseSpeed
   const unappliedSpeed = draft !== null && (draft !== baseSpeed || speedError !== null)
-  const stepIndex = closestSpeedStep(selectedSpeed ?? 0)
-  const previousStep = speedSteps.findIndex((step) => step / 100 >= (selectedSpeed ?? 0)) - 1
-  const nextStep = speedSteps.findIndex((step) => step / 100 > (selectedSpeed ?? 0))
+  const selectedPercent = Number(((selectedSpeed ?? 0) * 100).toFixed(10))
+  const rangePercent = Math.min(maxSpeedPercent, Math.max(minSpeedPercent, Math.round(selectedPercent)))
+  const previousPercent = Math.min(maxSpeedPercent, Math.ceil(selectedPercent) - 1)
+  const nextPercent = Math.max(minSpeedPercent, Math.floor(selectedPercent) + 1)
   const speedNotice = speedChangePending ? messages.speedApplying
     : unappliedSpeed ? messages.speedUnapplied
     : confirmedResumeSpeed !== null ? messages.resumeSpeedDescription : ''
@@ -63,9 +63,9 @@ export function RecipeExecutionCard({
     onCommand(action, selectedId, action === 'resume' ? confirmedResumeSpeed ?? undefined : undefined)
   }
 
-  function selectStep(index: number) {
+  function selectPercent(percent: number) {
     if (!editableSpeed) return
-    setDraft(speedSteps[index] / 100)
+    setDraft(percent / 100)
     setSpeedError(null)
   }
 
@@ -108,20 +108,17 @@ export function RecipeExecutionCard({
             <output htmlFor={speedId} aria-label={messages.speedSelected}>{formatSpeed(selectedSpeed)}</output>
           </div>
           <div className="speed-adjustments">
-            <TouchButton aria-label={messages.speedDecrease} disabled={!editableSpeed || previousStep < 0}
-              onClick={() => selectStep(previousStep)}>−</TouchButton>
+            <TouchButton aria-label={messages.speedDecrease} disabled={!editableSpeed || previousPercent < minSpeedPercent}
+              onClick={() => selectPercent(previousPercent)}>−</TouchButton>
             <div className="speed-range">
-              <input id={speedId} type="range" min={0} max={speedSteps.length - 1} step={1} value={stepIndex}
-                list={`${speedId}-steps`} aria-label={messages.speedSelected} aria-valuetext={`${speedSteps[stepIndex]}%`}
-                style={{ '--speed-progress': `${stepIndex / (speedSteps.length - 1) * 100}%` } as CSSProperties}
-                disabled={!editableSpeed} onChange={(event) => selectStep(event.currentTarget.valueAsNumber)}
-                onPointerUp={(event) => selectStep(event.currentTarget.valueAsNumber)} />
-              <datalist id={`${speedId}-steps`}>
-                {speedSteps.map((speed, index) => <option key={speed} value={index} />)}
-              </datalist>
+              <input id={speedId} type="range" min={minSpeedPercent} max={maxSpeedPercent} step={1} value={rangePercent}
+                aria-label={messages.speedSelected} aria-valuetext={`${rangePercent}%`}
+                style={{ '--speed-progress': `${(rangePercent - minSpeedPercent) / (maxSpeedPercent - minSpeedPercent) * 100}%` } as CSSProperties}
+                disabled={!editableSpeed} onChange={(event) => selectPercent(event.currentTarget.valueAsNumber)}
+                onPointerUp={(event) => selectPercent(event.currentTarget.valueAsNumber)} />
             </div>
-            <TouchButton aria-label={messages.speedIncrease} disabled={!editableSpeed || nextStep < 0}
-              onClick={() => selectStep(nextStep)}>+</TouchButton>
+            <TouchButton aria-label={messages.speedIncrease} disabled={!editableSpeed || nextPercent > maxSpeedPercent}
+              onClick={() => selectPercent(nextPercent)}>+</TouchButton>
           </div>
           <TouchButton className="speed-apply" variant="primary" busy={speedChangePending}
             disabled={!editableSpeed || !unappliedSpeed} onClick={() => { void applySpeed() }}>

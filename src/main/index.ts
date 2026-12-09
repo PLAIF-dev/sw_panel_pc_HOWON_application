@@ -5,22 +5,24 @@ import { loadReactDevTools } from './reactDevTools'
 
 function createWindow() {
   const rendererUrl = process.env.ELECTRON_RENDERER_URL
-  const isDev = Boolean(rendererUrl)
+  const isReviewBuild = import.meta.env.MODE === 'windows-dev'
   const window = new BrowserWindow({
-    title: messages.windowTitle,
-    ...(isDev
+    title: isReviewBuild ? `${messages.windowTitle} (개발자 확인용)` : messages.windowTitle,
+    ...(rendererUrl
       ? { width: 1280, height: 800 }
-      : {
-          width: 1920,
-          height: 1080,
-          minWidth: 1920,
-          minHeight: 1080,
-          maxWidth: 1920,
-          maxHeight: 1080,
-          resizable: false,
-          fullscreen: true,
-          kiosk: true,
-        }),
+      : isReviewBuild
+        ? { width: 1920, height: 1080, resizable: true }
+        : {
+            width: 1920,
+            height: 1080,
+            minWidth: 1920,
+            minHeight: 1080,
+            maxWidth: 1920,
+            maxHeight: 1080,
+            resizable: false,
+            fullscreen: true,
+            kiosk: true,
+          }),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
@@ -28,6 +30,8 @@ function createWindow() {
       nodeIntegration: false,
     },
   })
+
+  if (isReviewBuild) window.on('page-title-updated', (event) => event.preventDefault())
 
   if (rendererUrl) {
     window.webContents.on('before-input-event', (event, input) => {

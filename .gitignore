@@ -1,5 +1,6 @@
 node_modules/
 out/
+out-dev/
 release/
 dist/
 *.log

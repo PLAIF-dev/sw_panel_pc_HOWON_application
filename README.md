@@ -15,6 +15,15 @@ pnpm dev
 
 `pnpm build` creates a distributable for the current platform. `pnpm build:dir` creates an unpacked app for a quick local packaging check.
 
+## Windows x64 installers
+
+| Command | Installer | Window mode |
+| --- | --- | --- |
+| `pnpm build:win` | `release/PLAIF Setup <version>.exe` | Fixed 1920×1080 fullscreen kiosk |
+| `pnpm build:win:dev` | `release/windows-dev/PLAIF Dev Setup <version>.exe` | Resizable window for developer review |
+
+PLAIF Dev uses a separate installer identity and local settings directory, so both versions can be installed on the same Windows PC. Both NSIS builds verify the CRC of the uninstaller embedded in the final EXE. If verification fails, the build exits with an error and renames the installer with an `.invalid` suffix.
+
 The renderer is React + TypeScript and the desktop shell uses Electron with a context-isolated preload. In 설정, enter the server IPv4 address and port. 연결 테스트 checks the draft address, and 저장하고 연결 makes it the active target.
 
 ## 패널앱 구조

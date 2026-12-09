@@ -9,12 +9,18 @@
     "pnpm": ">=10.0.0"
   },
   "packageManager": "pnpm@10.24.0",
+  "pnpm": {
+    "overrides": {
+      "react-devtools>electron": "^45.5.0"
+    }
+  },
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "predev": "install-electron",
     "dev": "electron-vite dev",
     "build": "electron-vite build && tsc --noEmit && electron-builder",
     "build:win": "electron-vite build && tsc --noEmit && electron-builder --win nsis --x64",
+    "build:win:dev": "electron-vite build --mode windows-dev && tsc --noEmit && electron-builder --config scripts/electron-builder.windows-dev.mjs --win nsis --x64",
     "build:dir": "electron-vite build && tsc --noEmit && electron-builder --dir",
     "typecheck": "tsc --noEmit",
     "preview": "electron-vite preview",
@@ -30,6 +36,7 @@
     "react-dom": "^19.2.5"
   },
   "devDependencies": {
+    "7zip-bin-full": "26.4.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^25.9.2",
     "@types/react": "^19.2.14",
@@ -54,6 +61,7 @@
     "appId": "kr.co.kia.partner.desktop",
     "productName": "PLAIF",
     "copyright": "Copyright © PLAIF",
+    "artifactBuildCompleted": "./scripts/verify-windows-installer.mjs",
     "directories": {
       "output": "release"
     },

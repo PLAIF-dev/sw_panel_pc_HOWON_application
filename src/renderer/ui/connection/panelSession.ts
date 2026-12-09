@@ -6,7 +6,7 @@ import { connectionError, formatServerVersion, HttpResponseError, type ControlMo
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
 import { canCommand, controlModeBlock, getActiveRuns, handGuideUnavailableReason, isActiveRun, magnetUnavailableReason } from './recipeCommands'
-import { createMagnetFeedbackMonitor, type RobotArm } from './magnetFeedback'
+import { createMagnetOutputMonitor, type RobotArm } from './magnetFeedback'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
 import { initialConnection, type RecipeRunDisplay, type RuntimeParameterUpdate, type ServerConnectionSnapshot } from '../serverConnection'
@@ -91,7 +91,9 @@ export function createPanelSession(
       report({ appliedSpeed: null })
     }
   }, (robotControl) => report({ robotControl }))
-  const magnetFeedback = createMagnetFeedbackMonitor(hubs.systemParameter, (feedback, online) => report({ magnetFeedback: feedback, magnetStreamOnline: online }))
+  const magnetOutputMonitor = createMagnetOutputMonitor(hubs.systemParameter, (outputs, online) => {
+    report({ magnetOutputs: outputs, magnetStreamOnline: online })
+  })
 
   function report(update: Partial<ServerConnectionSnapshot>) {
     if (abort.signal.aborted) return
@@ -472,7 +474,7 @@ export function createPanelSession(
       fieldSignals.start()
       access.start()
       robotState.start()
-      magnetFeedback.start()
+      magnetOutputMonitor.start()
       watchRecipeEvents()
       void startRunHub()
       void refreshRecipes()
@@ -495,7 +497,7 @@ export function createPanelSession(
         magnetPending: snapshot.magnetPending, speedChangePending: snapshot.speedChangePending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
-      await Promise.allSettled([hub.stop(), access.stop(), robotState.stop(), magnetFeedback.stop()])
+      await Promise.allSettled([hub.stop(), access.stop(), robotState.stop(), magnetOutputMonitor.stop()])
       scheduleRecovery()
     }
   }
@@ -569,16 +571,13 @@ export function createPanelSession(
     },
     async setMagnet(arm, enabled) {
       if (abort.signal.aborted || snapshot.magnetPending.has(arm) || magnetUnavailableReason(snapshot)) return
-      if (snapshot.magnetFeedback[arm] === enabled) return
+      if (snapshot.magnetOutputs[arm] === enabled) return
       const epoch = connectionGeneration
-      const errors = { ...snapshot.magnetErrors }
-      delete errors[arm]
-      report({ magnetPending: new Set([...snapshot.magnetPending, arm]), magnetErrors: errors })
+      report({ magnetPending: new Set([...snapshot.magnetPending, arm]) })
       try {
         await api.setMagnet(arm, enabled, access.clientId)
       } catch (error) {
         if (abort.signal.aborted || epoch !== connectionGeneration) return
-        report({ magnetErrors: { ...snapshot.magnetErrors, [arm]: connectionError(error) } })
         checkHttpFailure(error)
         if (error instanceof HttpResponseError && error.status === 409) await Promise.all([readMode(), syncRuns()])
       } finally {
@@ -702,7 +701,7 @@ export function createPanelSession(
         ), 500).catch(() => undefined)
       }
       subscriptions.clear()
-      await Promise.all([hub.stop(), access.stop(true), robotState.stop(), magnetFeedback.stop()])
+      await Promise.all([hub.stop(), access.stop(true), robotState.stop(), magnetOutputMonitor.stop()])
     },
   }
 }

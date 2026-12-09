@@ -2,7 +2,7 @@ import { messages } from '../../shared/ko-KR'
 import { unknownFieldSignals, type FieldSignals } from './connection/fieldSignals'
 import type { ControlMode, Recipe, RecipeCommand, RunState, RuntimeParameter } from './connection/panelApi'
 import type { RobotProxyStatus } from './robotProxyStatus'
-import { unknownMagnetFeedback, type MagnetFeedback, type RobotArm } from './connection/magnetFeedback'
+import { initialMagnetOutputs, type MagnetOutputs, type RobotArm } from './connection/magnetFeedback'
 
 export type ServerConnectionState = 'disconnected' | 'connecting' | 'reconnecting' | 'connected'
 export type RecipeRunDisplay = RunState | 'completed' | 'stopped' | 'failed'
@@ -34,9 +34,8 @@ export type ServerConnectionSnapshot = {
   handGuidePending: boolean
   handGuideError: string | null
   magnetStreamOnline: boolean
-  magnetFeedback: MagnetFeedback
+  magnetOutputs: MagnetOutputs
   magnetPending: ReadonlySet<RobotArm>
-  magnetErrors: Readonly<Partial<Record<RobotArm, string>>>
   mode: ControlMode | null
   modeChangePending: boolean
   modeChangeError: string | null
@@ -67,9 +66,8 @@ export const initialConnection: ServerConnectionSnapshot = {
   handGuidePending: false,
   handGuideError: null,
   magnetStreamOnline: false,
-  magnetFeedback: unknownMagnetFeedback,
+  magnetOutputs: initialMagnetOutputs,
   magnetPending: new Set(),
-  magnetErrors: {},
   mode: null,
   modeChangePending: false,
   modeChangeError: null,

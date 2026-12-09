@@ -83,6 +83,8 @@ export function MonitorView({
             onCommand={onCommand}
           />
           <ManualControlsCard
+            overlay={connection.state !== 'connected' ? messages.apiRequired
+              : connection.proxy !== 'connected' ? messages.proxyDisconnected : undefined}
             handGuide={connection.robotControl}
             reason={handGuideUnavailableReason(connection)}
             pending={connection.handGuidePending}
@@ -90,9 +92,8 @@ export function MonitorView({
             onToggle={onToggleHandGuide}
             magnetConnected={connection.state === 'connected' && connection.proxy === 'connected' &&
               connection.robotControl.connection === 'connected' && connection.magnetStreamOnline}
-            magnetFeedback={connection.magnetFeedback}
+            magnetOutputs={connection.magnetOutputs}
             magnetPending={connection.magnetPending}
-            magnetErrors={connection.magnetErrors}
             magnetReason={magnetUnavailableReason(connection)}
             onSetMagnet={onSetMagnet}
           />

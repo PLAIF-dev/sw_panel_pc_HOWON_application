@@ -1,7 +1,7 @@
 import { createMockStatistics } from './mockStatistics'
 import { messages } from '../../../../shared/ko-KR'
 import { mockFieldMapping } from '../fieldSignals'
-import { magnetInputs } from '../magnetFeedback'
+import { magnetOutputKeys } from '../magnetFeedback'
 import { HttpResponseError, type ControlMode, type Recipe, type RunningRecipe, type RuntimeParameter } from '../panelApi'
 import type { PanelHub, PanelTransportFactory, RecipeEventHandlers } from '../panelTransport'
 
@@ -308,24 +308,23 @@ export function createMockPanelTransport(): PanelTransportFactory {
         start: () => clientAccess.emit('AccessStatus', { clientId, state: 'active', position: null }),
       })
       let parameterTimer: ReturnType<typeof setInterval> | undefined
-      function emitMagnetInputs() {
-        const items = (['left', 'right'] as const).flatMap((arm) => [
-          { key: magnetInputs[arm].on, value: Number(server.magnets[arm]) },
-          { key: magnetInputs[arm].off, value: Number(!server.magnets[arm]) },
-        ])
+      function emitMagnetParameters() {
+        const items = (['left', 'right'] as const).map((arm) => ({
+          key: magnetOutputKeys[arm], value: Number(server.magnets[arm]),
+        }))
         systemParameter.emit('StreamAllSystemParametersResponse', { items })
       }
       const systemParameter = new MockHub({
         stop() {
-          server.magnetListeners.delete(emitMagnetInputs)
+          server.magnetListeners.delete(emitMagnetParameters)
           clearInterval(parameterTimer)
           parameterTimer = undefined
         },
         invoke(method) {
           if (method !== 'Subscribe' || parameterTimer !== undefined) return
-          server.magnetListeners.add(emitMagnetInputs)
-          emitMagnetInputs()
-          parameterTimer = setInterval(emitMagnetInputs, 1000)
+          server.magnetListeners.add(emitMagnetParameters)
+          emitMagnetParameters()
+          parameterTimer = setInterval(emitMagnetParameters, 1000)
         },
       })
       return {

@@ -1,5 +1,7 @@
 export const locale = 'ko-KR'
 
+const emptySlot = "비어 있음"
+
 export const messages = {
   registerFavorites: "즐겨찾기 없음",
   manualControlsRequireIdle: "레시피 실행 중",
@@ -110,7 +112,8 @@ export const messages = {
   moveRecipeBack: (recipe: string) => `${recipe} 뒤로`,
   removeRecipe: (recipe: string) => `${recipe} 빼기`,
   remove: "빼기",
-  emptyFavoriteSlot: (position: number) => `즐겨찾기 ${position}번 비어 있음`,
+  emptySlot,
+  emptyFavoriteSlot: (position: number) => `즐겨찾기 ${position}번 ${emptySlot}`,
   registeredRecipes: "등록된 레시피",
   refreshCatalog: "목록 새로고침",
   loadingRecipes: "레시피 조회 중…",

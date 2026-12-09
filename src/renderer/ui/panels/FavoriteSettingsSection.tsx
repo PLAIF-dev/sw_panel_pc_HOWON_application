@@ -89,7 +89,7 @@ export function FavoriteSettingsSection({
           ) : (
             <PanelCard className="favorite-slot empty" key={`empty-${index}`} role="group"
               aria-label={messages.emptyFavoriteSlot(index + 1)}>
-              <FavoriteSlotNumber index={index} />
+              <FavoriteSlotNumber index={index} />{messages.emptySlot}
             </PanelCard>
           )
         })}

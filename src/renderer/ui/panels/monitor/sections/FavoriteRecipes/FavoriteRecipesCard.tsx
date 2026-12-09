@@ -27,7 +27,7 @@ export function FavoriteRecipesCard({ recipes, selectedId, connected, notice, on
               selected={recipe !== undefined && selectedId === recipe.recipeId}
               onClick={() => { if (recipe) onSelect(recipe.recipeId) }}>
               <FavoriteSlotNumber index={slot} as="b" />
-              {recipe && <span className="favorite-name">{recipe.name}</span>}
+              <span className="favorite-name">{recipe?.name ?? messages.emptySlot}</span>
             </TouchButton>
           )
         })}

@@ -31,6 +31,8 @@ export type ServerConnectionSnapshot = {
   hubMessage: string
   proxy: RobotProxyStatus
   robotControl: RobotControlState
+  controlManagerPending: boolean
+  controlManagerError: string | null
   handGuidePending: boolean
   handGuideError: string | null
   magnetStreamOnline: boolean
@@ -63,6 +65,8 @@ export const initialConnection: ServerConnectionSnapshot = {
   hubMessage: messages.awaitingConnection,
   proxy: 'unknown',
   robotControl: unknownRobotControlState,
+  controlManagerPending: false,
+  controlManagerError: null,
   handGuidePending: false,
   handGuideError: null,
   magnetStreamOnline: false,

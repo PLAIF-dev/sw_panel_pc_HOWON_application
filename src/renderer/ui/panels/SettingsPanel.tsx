@@ -69,7 +69,7 @@ export function SettingsPanel({
             aria-description={probe?.message} busy={probe?.kind === 'busy'} onClick={() => { void testConnection() }}>
             {messages.testConnection}
             <span className="probe-indicator" aria-live="polite">
-              {probe?.kind === 'busy' && <LoaderCircle className="probe-spinner" size={22} aria-hidden="true" />}
+              {probe?.kind === 'busy' && <LoaderCircle className="button-spinner" size={22} aria-hidden="true" />}
               {probe?.kind === 'success' && messages.probeSuccess}
               {probe?.kind === 'error' && messages.probeFailure}
             </span>

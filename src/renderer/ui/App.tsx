@@ -94,6 +94,7 @@ export default function App({ transport, storagePrefix = '' }: {
           favorites={favorites}
           serverKey={address?.baseUrl}
           selectedRecipe={selected}
+          onSetControlManagerEnabled={(enabled) => { void session.setControlManagerEnabled(enabled) }}
           onToggleHandGuide={() => { void session.toggleHandGuide() }}
           onSetMagnet={(arm, enabled) => { void session.setMagnet(arm, enabled) }}
           onModeChange={(mode) => { void session.changeControlMode(mode) }}

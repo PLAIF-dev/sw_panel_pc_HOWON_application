@@ -11,6 +11,7 @@ const commandBlockLabels: Record<Exclude<CommandBlock, 'access-inactive' | 'prox
   'robot-inactive': messages.robotInactive,
   'robot-state-unknown': messages.handGuideAwaitingStatus,
   'mode-unknown': messages.checkingMode,
+  'control-manager-changing': messages.controlManagerPending,
   'mode-changing': messages.modeChangePending,
   'speed-changing': messages.speedApplying,
   'external-mode': messages.manualModeRequired,

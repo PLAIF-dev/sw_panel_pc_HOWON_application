@@ -84,8 +84,9 @@ function createMockServer() {
     run: null as RunningRecipe | null,
     mode: 'manual' as ControlMode,
     globalSpeed: 0.8,
+    controlManagerEnabled: true,
     handGuide: { left: false, right: false },
-    handGuideListeners: new Set<() => void>(),
+    robotStateListeners: new Set<() => void>(),
     magnets: { left: false, right: false },
     magnetListeners: new Set<() => void>(),
     recipeParameters: new Map(recipes.map(({ recipeId }) => [
@@ -185,6 +186,7 @@ export function createMockPanelTransport(): PanelTransportFactory {
         async command(action, id, _clientId, speed) {
           signal.throwIfAborted()
           if (action === 'run') {
+            if (!server.controlManagerEnabled) throw new HttpResponseError(409, messages.robotInactive)
             if (!recipes.some(({ recipeId }) => recipeId === id)) throw new HttpResponseError(404, messages.mockRecipeMissing)
             if (server.run) throw new HttpResponseError(409, messages.mockRecipeAlreadyRunning)
             server.run = { recipeId: id, state: 'running' }
@@ -250,15 +252,23 @@ export function createMockPanelTransport(): PanelTransportFactory {
             source: { recipeId }, parameterId: change.id, value: change.value,
           })
         },
+        async setControlManagerEnabled(enabled) {
+          signal.throwIfAborted()
+          if (server.run) throw new HttpResponseError(409, messages.manualControlsRequireIdle)
+          server.controlManagerEnabled = enabled
+          server.robotStateListeners.forEach((listener) => listener())
+        },
         async setHandGuide(robot, enabled) {
           signal.throwIfAborted()
           if (server.mode !== 'manual' || server.run) throw new HttpResponseError(409)
+          if (!server.controlManagerEnabled) throw new HttpResponseError(409, messages.robotInactive)
           server.handGuide[robot] = enabled
-          server.handGuideListeners.forEach((listener) => listener())
+          server.robotStateListeners.forEach((listener) => listener())
         },
         async setMagnet(robot, enabled) {
           signal.throwIfAborted()
           if (server.mode !== 'manual' || server.run) throw new HttpResponseError(409)
+          if (!server.controlManagerEnabled) throw new HttpResponseError(409, messages.robotInactive)
           server.magnets[robot] = enabled
           server.magnetListeners.forEach((listener) => listener())
         },
@@ -287,7 +297,7 @@ export function createMockPanelTransport(): PanelTransportFactory {
       function emitRobotState() {
         robotState.emit('StreamStateResponse', {
           emergencyStop: false,
-          maraState: 'MARA_STATE_IDLE',
+          maraState: server.controlManagerEnabled ? 'MARA_STATE_IDLE' : 'MARA_STATE_DEACTIVATED',
           robotFlagStates: [
             { robotType: 'ROBOT_TYPE_LEFT', flagType: 'FLAG_TYPE_HAND_GUIDING', value: server.handGuide.left },
             { robotType: 'ROBOT_TYPE_RIGHT', flagType: 'FLAG_TYPE_HAND_GUIDING', value: server.handGuide.right },
@@ -295,13 +305,13 @@ export function createMockPanelTransport(): PanelTransportFactory {
         })
       }
       const robotState = new MockHub({
-        stop: () => { server.handGuideListeners.delete(emitRobotState) },
+        stop: () => { server.robotStateListeners.delete(emitRobotState) },
         invoke(method) {
           if (method === 'Subscribe') {
-            server.handGuideListeners.add(emitRobotState)
+            server.robotStateListeners.add(emitRobotState)
             emitRobotState()
           }
-          if (method === 'Unsubscribe') server.handGuideListeners.delete(emitRobotState)
+          if (method === 'Unsubscribe') server.robotStateListeners.delete(emitRobotState)
         },
       })
       const clientAccess = new MockHub({

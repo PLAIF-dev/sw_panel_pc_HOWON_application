@@ -222,6 +222,11 @@ export function createHttpPanelApi(baseUrl: string, signal: AbortSignal): PanelA
         method: 'POST', keepalive: true, redirect: 'error',
       })
     },
+    async setControlManagerEnabled(enabled, clientId) {
+      const response = await send('/mara/control-manager/enabled', 'POST', clientId, { enabled }, WRITE_TIMEOUT_MS)
+      const result = await response.json() as { success?: boolean; message?: string } | null
+      if (result?.success !== true) throw new Error(result?.message || messages.controlManagerFailed)
+    },
     async setHandGuide(robotType, flag, clientId) {
       const response = await send('/mara/robot-flag', 'POST', clientId, { robotType, flagType: 'handGuiding', flag })
       const result = await response.json() as { success?: boolean; message?: string } | null

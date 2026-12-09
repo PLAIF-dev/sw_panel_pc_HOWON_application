@@ -5,7 +5,7 @@ import { createRecipePhaseMonitor } from './recipePhaseMonitor'
 import { connectionError, formatServerVersion, HttpResponseError, type ControlMode, type PanelApi, type ParameterChange, type ParameterScope, type RecipeCommand } from './panelApi'
 import type { PanelHubs } from './panelTransport'
 import { createClientAccess } from './clientAccess'
-import { canCommand, controlModeBlock, getActiveRuns, handGuideUnavailableReason, isActiveRun, magnetUnavailableReason } from './recipeCommands'
+import { canCommand, controlManagerUnavailableReason, controlModeBlock, getActiveRuns, handGuideUnavailableReason, isActiveRun, magnetUnavailableReason } from './recipeCommands'
 import { createMagnetOutputMonitor, type RobotArm } from './magnetFeedback'
 import { createRobotStateMonitor } from './robotStateMonitor'
 import { withTimeout } from './withTimeout'
@@ -31,6 +31,7 @@ export type PanelSession = {
   selectRecipe: (recipeId: string | null) => void
   refreshRecipes: () => Promise<void>
   changeControlMode: (mode: ControlMode) => Promise<void>
+  setControlManagerEnabled: (enabled: boolean) => Promise<void>
   toggleHandGuide: () => Promise<void>
   setMagnet: (arm: RobotArm, enabled: boolean) => Promise<void>
   applySpeed: (recipeId: string, speed: number) => Promise<void>
@@ -69,7 +70,7 @@ export function createPanelSession(
   let runHubGeneration = 0
   let snapshot = initialConnection
   let handGuidePending = false
-  let observeHandGuide: (() => void) | undefined
+  let observeRobotControl: (() => void) | undefined
   let command: RecipeCommand | null = null
   let speedRevision = 0
   let parameterRevision = 0
@@ -99,31 +100,30 @@ export function createPanelSession(
     if (abort.signal.aborted) return
     snapshot = { ...snapshot, ...update }
     publish(snapshot)
-    observeHandGuide?.()
+    observeRobotControl?.()
   }
 
-  function confirmHandGuide(target: boolean) {
+  function confirmRobotControl(isConfirmed: () => boolean, timeoutMessage: string) {
     return new Promise<void>((resolve, reject) => {
       const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(3000)])
       function finish(error?: Error) {
         signal.removeEventListener('abort', onTimeout)
-        observeHandGuide = undefined
+        observeRobotControl = undefined
         if (error) reject(error)
         else resolve()
       }
       function onTimeout() {
-        finish(new Error(messages.handGuideConfirmationTimeout))
+        finish(new Error(timeoutMessage))
       }
-      observeHandGuide = () => {
+      observeRobotControl = () => {
         if (signal.aborted) return onTimeout()
         if (snapshot.state !== 'connected' || snapshot.proxy !== 'connected') {
           return finish(new Error(messages.proxyDisconnected))
         }
-        const { left, right } = snapshot.robotControl
-        if (left === target && right === target) finish()
+        if (isConfirmed()) finish()
       }
       signal.addEventListener('abort', onTimeout, { once: true })
-      observeHandGuide()
+      observeRobotControl()
     })
   }
 
@@ -494,6 +494,7 @@ export function createPanelSession(
       modeError = runError = null
       report({
         ...initialConnection, command, handGuidePending, modeChangePending: snapshot.modeChangePending,
+        controlManagerPending: snapshot.controlManagerPending,
         magnetPending: snapshot.magnetPending, speedChangePending: snapshot.speedChangePending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
@@ -542,6 +543,33 @@ export function createPanelSession(
         })
       }
     },
+    async setControlManagerEnabled(enabled) {
+      if (abort.signal.aborted || snapshot.controlManagerPending) return
+      const unavailable = controlManagerUnavailableReason(snapshot)
+      if (unavailable) {
+        report({ controlManagerError: unavailable })
+        return
+      }
+      if (snapshot.robotControl.controlManagerEnabled === enabled) return
+
+      const epoch = connectionGeneration
+      report({ controlManagerPending: true, controlManagerError: null })
+      let failure: string | null = null
+      try {
+        await api.setControlManagerEnabled(enabled, access.clientId)
+        if (abort.signal.aborted || epoch !== connectionGeneration) return
+        await confirmRobotControl(() => snapshot.robotControl.connection === 'connected' &&
+          snapshot.robotControl.controlManagerEnabled === enabled, messages.controlManagerConfirmationTimeout)
+        if (enabled) void refreshSpeed()
+      } catch (error) {
+        if (abort.signal.aborted || epoch !== connectionGeneration) return
+        failure = connectionError(error)
+        checkHttpFailure(error)
+        if (error instanceof HttpResponseError && error.status === 409) void syncRuns()
+      } finally {
+        report({ controlManagerPending: false, controlManagerError: epoch === connectionGeneration ? failure : null })
+      }
+    },
     async toggleHandGuide() {
       if (handGuidePending || abort.signal.aborted || handGuideUnavailableReason(snapshot)) return
       const { left, right } = snapshot.robotControl
@@ -561,7 +589,10 @@ export function createPanelSession(
             failure ??= connectionError(result.reason)
           }
         }
-        if (!failure) await confirmHandGuide(target)
+        if (!failure) {
+          await confirmRobotControl(() => snapshot.robotControl.left === target && snapshot.robotControl.right === target,
+            messages.handGuideConfirmationTimeout)
+        }
       } catch (error) {
         failure = connectionError(error)
       } finally {

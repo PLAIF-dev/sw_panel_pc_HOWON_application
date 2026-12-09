@@ -110,7 +110,9 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .metric-card > div span { color: #8a95a3; font-size: 18px; }
 .metric-line { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: #dbe7f8; }
 .metric-card.alert .metric-line { background: #f3ded9; }
-.hand-guide-button { width: 100%; min-height: clamp(104px, 11vh, 124px); }
+.manual-robot-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.manual-robot-actions > .touch-button { width: 100%; min-height: clamp(104px, 11vh, 124px); }
+.manual-robot-actions .control-manager-error { grid-area: 2 / 1 / auto / -1; margin: 0; color: var(--status-negative); }
 .hand-guide-message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .manual-panel .section-heading-title { flex-wrap: wrap; gap: 6px 12px; }
 .manual-availability, .magnet-status {
@@ -228,8 +230,8 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
   border-color: var(--probe-color);
   color: #000;
 }
-.probe-spinner { animation: probe-spin 1s linear infinite; }
-@keyframes probe-spin { to { transform: rotate(360deg); } }
+.button-spinner { flex: 0 0 auto; animation: button-spin 1s linear infinite; }
+@keyframes button-spin { to { transform: rotate(360deg); } }
 .server-input[aria-invalid="true"] { border-color: var(--red); margin-bottom: 4px; }
 .server-settings small[role="alert"] { display: block; margin-bottom: 12px; }
 .server-settings small[role="alert"], .keypad-error { color: var(--status-negative); }

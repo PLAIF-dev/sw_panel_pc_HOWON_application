@@ -55,6 +55,7 @@ export function usePanelSession(
       selectRecipe: (recipeId: string | null) => session.current?.selectRecipe(recipeId),
       refreshRecipes: () => session.current?.refreshRecipes(),
       changeControlMode: (...args: Parameters<PanelSession['changeControlMode']>) => session.current?.changeControlMode(...args),
+      setControlManagerEnabled: (enabled: boolean) => session.current?.setControlManagerEnabled(enabled),
       toggleHandGuide: () => session.current?.toggleHandGuide(),
       setMagnet: (...args: Parameters<PanelSession['setMagnet']>) => session.current?.setMagnet(...args),
       applySpeed: async (...args: Parameters<PanelSession['applySpeed']>) => activeSession().applySpeed(...args),

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { messages } from '../../../../../../shared/ko-KR'
 import { PanelCard, PanelSection } from '../../../../components/PanelSection'
 import type { RobotControlState } from '../../../../serverConnection'
@@ -7,11 +8,12 @@ import { TouchButton } from '../../../../components/TouchButton'
 const magnetArms = [['left', messages.leftMagnet], ['right', messages.rightMagnet]] as const
 
 export function ManualControlsCard({
-  overlay,
+  overlay, controlManagerButton,
   handGuide, reason, pending, error, onToggle,
   magnetConnected, magnetOutputs, magnetPending, magnetReason, onSetMagnet,
 }: {
   overlay?: string
+  controlManagerButton: ReactNode
   handGuide: RobotControlState
   reason: string | null
   pending: boolean
@@ -40,10 +42,13 @@ export function ManualControlsCard({
         </span>
       )}
     >
-      <TouchButton className="hand-guide-button" busy={pending} disabled={reason !== null} selected={enabled}
-        title={error ?? reason ?? status} onClick={onToggle}>
-        {enabled || mixed ? messages.disableHandGuiding : messages.enableHandGuiding}
-      </TouchButton>
+      <div className="manual-robot-actions">
+        {controlManagerButton}
+        <TouchButton className="hand-guide-button" busy={pending} disabled={reason !== null} selected={enabled}
+          title={error ?? reason ?? status} onClick={onToggle}>
+          {enabled || mixed ? messages.disableHandGuiding : messages.enableHandGuiding}
+        </TouchButton>
+      </div>
       <span className="hand-guide-message" role={error ? 'alert' : 'status'}>{error ?? reason ?? status}</span>
       <div className="magnet-grid">
         {magnetArms.map(([arm, label]) => {

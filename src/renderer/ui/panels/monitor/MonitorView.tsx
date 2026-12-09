@@ -1,5 +1,5 @@
 import { messages } from '../../../../shared/ko-KR'
-import { getActiveRuns, handGuideUnavailableReason, magnetUnavailableReason } from '../../connection/recipeCommands'
+import { controlManagerUnavailableReason, getActiveRuns, handGuideUnavailableReason, magnetUnavailableReason } from '../../connection/recipeCommands'
 import type { RobotArm } from '../../connection/magnetFeedback'
 import type { ControlMode, PanelApi, Recipe, RecipeCommand } from '../../connection/panelApi'
 import { PanelGrid } from '../../layout/PanelGrid'
@@ -7,6 +7,7 @@ import type { RecipeRunDisplay, ServerConnectionSnapshot } from '../../serverCon
 import { controlModeUnavailableReason, favoritesNotice, recipeExecutionBlockedReasons } from './monitorAvailability'
 import { ControlModeCard } from './sections/ControlMode/ControlModeCard'
 import { FavoriteRecipesCard } from './sections/FavoriteRecipes/FavoriteRecipesCard'
+import { ControlManagerButton } from './sections/ManualControls/ControlManagerButton'
 import { ManualControlsCard } from './sections/ManualControls/ManualControlsCard'
 import { ProductionSummaryCard } from './sections/ProductionSummary/ProductionSummaryCard'
 import { RecipeExecutionCard } from './sections/RecipeExecution/RecipeExecutionCard'
@@ -32,6 +33,7 @@ type MonitorViewProps = {
   selectedRecipe: Recipe | null
   readSummary: PanelApi['readProductionSummary']
   serverKey?: string
+  onSetControlManagerEnabled: (enabled: boolean) => void
   onToggleHandGuide: () => void
   onSetMagnet: (arm: RobotArm, enabled: boolean) => void
   onModeChange: (mode: ControlMode) => void
@@ -42,7 +44,7 @@ type MonitorViewProps = {
 
 export function MonitorView({
   connection, favorites, selectedRecipe, readSummary, serverKey, onToggleHandGuide, onSetMagnet, onModeChange,
-  onApplySpeed, onCommand, onSelectRecipe,
+  onSetControlManagerEnabled, onApplySpeed, onCommand, onSelectRecipe,
 }: MonitorViewProps) {
   const selectedId = selectedRecipe?.recipeId
   const { runs, restoreSpeed } = connection
@@ -85,6 +87,15 @@ export function MonitorView({
           <ManualControlsCard
             overlay={connection.state !== 'connected' ? messages.apiRequired
               : connection.proxy !== 'connected' ? messages.proxyDisconnected : undefined}
+            controlManagerButton={(
+              <ControlManagerButton
+                enabled={connection.robotControl.connection === 'connected' ? connection.robotControl.controlManagerEnabled : null}
+                reason={controlManagerUnavailableReason(connection)}
+                pending={connection.controlManagerPending}
+                error={connection.controlManagerError}
+                onChange={onSetControlManagerEnabled}
+              />
+            )}
             handGuide={connection.robotControl}
             reason={handGuideUnavailableReason(connection)}
             pending={connection.handGuidePending}

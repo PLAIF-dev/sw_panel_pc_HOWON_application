@@ -46,6 +46,7 @@ export interface PanelApi {
   runtimeParameters(recipeId: string, signal?: AbortSignal): Promise<RuntimeParameter[]>
   saveRecipeParameters(recipeId: string, changes: ParameterChange[], clientId: string): Promise<void>
   saveParameter(recipeId: string, change: ParameterChange, clientId: string): Promise<void>
+  setControlManagerEnabled(enabled: boolean, clientId: string): Promise<void>
   setHandGuide(robot: 'left' | 'right', enabled: boolean, clientId: string): Promise<void>
   setMagnet(robot: RobotArm, enabled: boolean, clientId: string): Promise<void>
   proxyStatus(): Promise<RobotProxyStatus>

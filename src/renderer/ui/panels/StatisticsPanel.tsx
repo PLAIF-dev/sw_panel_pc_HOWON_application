@@ -54,16 +54,11 @@ export function StatisticsPanel({ connected, recipe, read }: {
     : current.error !== undefined ? { kind: 'error', message: current.error } as const : undefined
   const rows = current?.rows ?? []
   const pagination = usePagination(rows.length, 10)
-  const recipeName = recipe?.name ?? messages.unselected
   return (
     <PanelGrid panel="statistics" blocks={{
       'statistics-table': (
         <PanelSection className="statistics-panel" title={messages.dailyStatistics} titleLevel={1}
-          detail={<div className="stats-recipe">
-            <small>{messages.statisticsRecipe}</small>
-            <button type="button" onClick={event => event.currentTarget.focus()}>{recipeName}</button>
-            <span aria-hidden="true">{recipeName}</span>
-          </div>}>
+          titleAccessory={recipe && <span className="recipe-tag">{recipe.name}</span>}>
           <form className="statistics-range" onSubmit={event => {
             event.preventDefault()
             if (validRange(draft) && connected && recipeId) { pagination.setPage(1); setRange({ ...draft }) }

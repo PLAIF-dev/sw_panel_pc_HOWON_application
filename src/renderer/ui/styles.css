@@ -161,11 +161,6 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .keypad-bottom .touch-button { min-height: var(--keypad-key-height); padding: 8px; font-size: 20px; }
 
 .statistics-panel { min-height: 0; display: flex; flex-direction: column; }
-.stats-recipe { position: relative; display: flex; align-items: center; gap: 14px; max-width: 60%; }
-.stats-recipe small { flex: none; color: var(--muted); font-size: 18px; }
-.stats-recipe button { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-align: left; font-size: 28px; font-weight: 700; background: transparent; border: 0; cursor: pointer; }
-.stats-recipe > span { display: none; position: absolute; z-index: 3; top: 100%; right: 0; max-height: 60vh; overflow: auto; width: max-content; max-width: 100%; padding: 12px; background: white; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
-.stats-recipe:focus-within > span { display: block; }
 .table-scroll { flex: 1; overflow: auto; border: 1px solid #e0e5eb; border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 thead { position: sticky; top: 0; z-index: 1; background: #f7f9fb; }
@@ -382,9 +377,9 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .parameter-row > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .parameter-row > span { max-height: 100%; overflow: auto; }
 .parameter-row .parameter-error { margin: 0; }
-.parameter-panel .recipe-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.parameter-panel .section-heading-title { min-width: 0; }
-.parameter-panel h1 { flex: none; }
+.recipe-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.section-heading-title:has(> .recipe-tag) { min-width: 0; }
+.section-heading-title:has(> .recipe-tag) > h1 { flex: none; }
 .key-button[aria-disabled="true"] { background: #f2f4f7; color: #596579; border-color: var(--button-border-disabled); cursor: default; }
 .statistics-range .calendar-field > .touch-button, .statistics-range > button[type="submit"] { min-height: 64px; }
 .statistics-range button[type="submit"] { width: 200px; margin-inline-start: auto; }

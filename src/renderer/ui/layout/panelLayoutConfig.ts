@@ -42,7 +42,7 @@ export const panelLayouts: Record<PanelId, PanelLayoutDefinition> = {
   },
   statistics: {
     columns: 'minmax(0, 1fr)',
-    rows: 'minmax(0, 1fr)',
+    rows: 'var(--daily-statistics-height)',
     areas: ['statistics'],
     blocks: [{ id: 'statistics-table', area: 'statistics' }],
   },

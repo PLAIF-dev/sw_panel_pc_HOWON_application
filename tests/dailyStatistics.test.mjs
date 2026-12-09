@@ -2,7 +2,7 @@ import { createMockStatistics } from '../src/renderer/ui/connection/transports/m
 import { URL } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aggregateDailyStatistics, statisticsDateLimits, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
+import { aggregateDailyStatistics, statisticsDateLimits, statisticsWeek, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
 import { readProductionSummary, readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
 
 const range = { start: '2025-12-01', end: '2025-12-02' }
@@ -97,4 +97,12 @@ test('모의 생산 모니터는 선택 레시피별로 집계하고 CT가 없�
   const stats = createMockStatistics(Date.parse(startedAt))
   assert.deepEqual(stats.summary('mock-recipe'), { production: 0, errors: 0, latestSeconds: 3 })
   assert.deepEqual(stats.summary('mock-secondary-recipe'), { production: 0, errors: 0, latestSeconds: null })
+})
+
+test('주 선택은 월이 바뀌어도 이어지며 보관 기간 경계에서만 잘린다', () => {
+  const limits = { start: '2026-11-10', end: '2026-12-09' }
+  assert.deepEqual(statisticsWeek(Date.parse('2026-11-10'), limits), { start: '2026-11-10', end: '2026-11-14' })
+  assert.deepEqual(statisticsWeek(Date.parse('2026-11-30'), limits), { start: '2026-11-29', end: '2026-12-05' })
+  assert.deepEqual(statisticsWeek(Date.parse('2026-12-01'), limits), { start: '2026-11-29', end: '2026-12-05' })
+  assert.deepEqual(statisticsWeek(Date.parse('2026-12-09'), limits), { start: '2026-12-06', end: '2026-12-09' })
 })

@@ -259,10 +259,8 @@ export const messages = {
   maximumCycleTime: "최대 사이클 타임 (초)",
   dailyStatistics: "일자별 통계",
   loadingStatistics: "일자별 통계 조회 중…",
-  queryStatistics: "조회",
-  startDate: "시작일",
-  endDate: "종료일",
-  invalidStatisticsRange: "오늘까지 최대 30일을 시작일 순서로 선택하세요.",
+  changeStatisticsPeriod: "기간 변경",
+  statisticsOutsidePeriod: "조회 범위 밖",
   checkServerAddress: "서버 주소를 확인해 주세요",
   awaitingConnection: "연결 대기",
 } as const

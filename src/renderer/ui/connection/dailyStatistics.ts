@@ -19,9 +19,14 @@ export function koreanDate(time = Date.now()) {
 export function statisticsDateLimits(now = Date.now()): DateRange {
   return { start: koreanDate(now - 29 * day), end: koreanDate(now) }
 }
-export function defaultRange(): DateRange {
-  const now = Date.now()
-  return { start: koreanDate(now - 6 * day), end: koreanDate(now) }
+export function weekStart(time: number) {
+  return time - new Date(time).getUTCDay() * day
+}
+
+export function statisticsWeek(time: number, limits: DateRange): DateRange {
+  const start = new Date(weekStart(time)).toISOString().slice(0, 10)
+  const end = new Date(weekStart(time) + 6 * day).toISOString().slice(0, 10)
+  return { start: start < limits.start ? limits.start : start, end: end > limits.end ? limits.end : end }
 }
 export function dateBounds(range: DateRange) {
   return { from: Date.parse(range.start + 'T00:00:00+09:00'), to: Date.parse(range.end + 'T23:59:59.999+09:00') }

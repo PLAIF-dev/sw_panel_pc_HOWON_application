@@ -120,7 +120,7 @@ button:disabled { cursor: not-allowed; opacity: .46; }
   background: #edf0f4; color: #526174; font-size: 14px; font-weight: 700;
 }
 .manual-availability::before, .magnet-status::before { content: ''; flex: 0 0 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.manual-availability[data-available='true'], .magnet-status[data-state='on'] { background: #e2f3e9; color: #11683d; }
+.magnet-status[data-state='on'] { background: #e2f3e9; color: #11683d; }
 .magnet-status[data-state='unknown'] { background: #fff3dc; color: #775013; }
 .arrow { color: var(--blue); font-size: 20px !important; }
 .magnet-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
@@ -313,8 +313,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .speed-heading h3 { margin: 0; font-size: 22px; }
 .speed-details { min-height: 56px; flex-wrap: wrap; }
 .speed-current { gap: 8px; white-space: nowrap; }
-.speed-notice:empty { display: none; }
-.speed-current, .speed-notice { color: var(--muted); }
+.speed-current { color: var(--muted); }
 .speed-heading output { color: var(--blue); font-size: 34px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .speed-adjustments {
   display: grid;

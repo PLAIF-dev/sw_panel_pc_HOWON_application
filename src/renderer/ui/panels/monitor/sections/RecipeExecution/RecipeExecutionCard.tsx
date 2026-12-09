@@ -50,9 +50,9 @@ export function RecipeExecutionCard({
   const rangePercent = Math.min(maxSpeedPercent, Math.max(minSpeedPercent, Math.round(selectedPercent)))
   const previousPercent = Math.min(maxSpeedPercent, Math.ceil(selectedPercent) - 1)
   const nextPercent = Math.max(minSpeedPercent, Math.floor(selectedPercent) + 1)
-  const speedNotice = speedChangePending ? messages.speedApplying
-    : unappliedSpeed ? messages.speedUnapplied
-    : confirmedResumeSpeed !== null ? messages.resumeSpeedDescription : ''
+  const speedApplyLabel = speedChangePending ? messages.speedApplying
+    : !editingResume ? messages.speedApply
+    : confirmedResumeSpeed !== null && !unappliedSpeed ? messages.resumeSpeedDescription : messages.resumeSpeedApply
   const allBlocked = Object.values(blockedReasons).every((reason) => reason !== null)
   const overlay = allBlocked && !pendingCommand && !speedChangePending
     ? blockedReasons.run ?? messages.executionLocked : undefined
@@ -102,8 +102,9 @@ export function RecipeExecutionCard({
           <div className="speed-heading">
             <div className="speed-details">
               <h3>{messages.speedSettings}</h3>
-              <div className="speed-current"><span>{messages.speedCurrent}</span><strong>{formatSpeed(appliedSpeed)}</strong></div>
-              <span className="speed-notice" role="status">{speedNotice}</span>
+              {appliedSpeed !== null && appliedSpeed !== selectedSpeed && (
+                <div className="speed-current"><span>{messages.speedCurrent}</span><strong>{formatSpeed(appliedSpeed)}</strong></div>
+              )}
             </div>
             <output htmlFor={speedId} aria-label={messages.speedSelected}>{formatSpeed(selectedSpeed)}</output>
           </div>
@@ -122,7 +123,7 @@ export function RecipeExecutionCard({
           </div>
           <TouchButton className="speed-apply" variant="primary" busy={speedChangePending}
             disabled={!editableSpeed || !unappliedSpeed} onClick={() => { void applySpeed() }}>
-            {messages.speedApply}
+            {speedApplyLabel}
           </TouchButton>
           {speedError && <CommandError message={speedError} />}
         </div>

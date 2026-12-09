@@ -36,10 +36,8 @@ export function ManualControlsCard({
       className="manual-panel"
       title={messages.manualControls}
       overlay={overlay}
-      titleAccessory={!overlay && (
-        <span className="manual-availability" data-available={magnetReason === null} role="status">
-          {magnetReason ?? messages.manualControlsAvailable}
-        </span>
+      titleAccessory={!overlay && magnetReason && (
+        <span className="manual-availability" role="status">{magnetReason}</span>
       )}
     >
       <div className="manual-robot-actions">

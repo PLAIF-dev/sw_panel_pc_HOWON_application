@@ -87,7 +87,7 @@ export function RecentWorkPanel({ connected, recipeId, read }: {
     : undefined
 
   return <PanelSection className="statistics-panel recent-work-panel" title={messages.recentWork}>
-    <DataTable label={messages.recentWork} columns={columns} header={groupedHeader} rows={current?.rows ?? []}
+    <DataTable label={messages.recentWork} columns={columns} header={groupedHeader} rows={current?.rows?.slice(0, 9) ?? []}
       rowKey={(row) => row.id} status={status} />
   </PanelSection>
 }

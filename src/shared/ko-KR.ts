@@ -267,8 +267,8 @@ export const messages = {
   workDateTime: "일시",
   workFloor: "층수",
   workPosition: "위치",
-  loadingSeconds: "로딩 (s)",
-  totalCycleTime: "전체 CT (s)",
+  loadingSeconds: "로딩 (초)",
+  totalCycleTime: "전체 CT (초)",
   checkServerAddress: "서버 주소를 확인해 주세요",
   awaitingConnection: "연결 대기",
 } as const

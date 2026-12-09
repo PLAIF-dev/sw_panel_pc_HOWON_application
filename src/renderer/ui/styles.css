@@ -171,6 +171,28 @@ button:disabled { cursor: not-allowed; opacity: .46; }
 .daily-statistics-panel th:nth-child(3) { width: 15%; }
 .daily-statistics-panel td { height: 36px; }
 .daily-statistics-panel .table-status { overflow-wrap: anywhere; }
+.recent-work-panel table { min-width: 940px; border-collapse: separate; border-spacing: 0; }
+.recent-work-panel :is(th, td) {
+  padding-inline: 8px;
+  border-inline-end: 1px solid #d2dae5;
+  text-align: center;
+}
+.recent-work-panel thead tr:first-child th:last-child,
+.recent-work-panel tbody td:last-child { border-inline-end: 0; }
+/* Keep the 일시, PA10, PA20, and 전체 CT boundaries aligned in all header rows and the body. */
+.recent-work-panel thead tr:first-child th:not(:last-child),
+.recent-work-panel thead tr:nth-child(2) th:nth-child(2n),
+.recent-work-panel thead tr:nth-child(3) th:is(:nth-child(4), :nth-child(10)),
+.recent-work-panel tbody td:is(:nth-child(1), :nth-child(5), :nth-child(11)):not(:last-child) {
+  border-inline-end-color: #99a9bc;
+}
+.recent-work-panel th { height: 30px; font-size: 16px; }
+.recent-work-panel thead tr:first-child th { color: #465a71; }
+.recent-work-panel td { height: 40px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.recent-work-panel :is(th, td):first-child { text-align: left; }
+.recent-work-panel thead tr:not(:first-child) th:first-child { text-align: center; }
+.recent-work-panel time { white-space: nowrap; }
+.recent-work-position { display: block; white-space: nowrap; }
 .table-scroll { flex: 1; overflow: auto; border: 1px solid #e0e5eb; border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 thead { position: sticky; top: 0; z-index: 1; background: #f7f9fb; }

@@ -3,7 +3,7 @@ import { URL } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { aggregateDailyStatistics, statisticsDateLimits, statisticsWeek, validRange } from '../src/renderer/ui/connection/dailyStatistics.ts'
-import { readProductionSummary, readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
+import { readProductionSummary, readRecentWork, readStatistics } from '../src/renderer/ui/connection/transports/readStatistics.ts'
 
 const range = { start: '2025-12-01', end: '2025-12-02' }
 const startedAt = '2025-12-02T23:59:50+09:00'
@@ -60,10 +60,10 @@ test('한국 시간 자정을 기준으로 오늘을 포함한 최근 30일만 �
   assert.equal(validRange({ start: '2026-01-01', end: '2026-01-02' }, limits), false)
   assert.equal(validRange({ start: '2025-12-04', end: '2025-12-03' }, limits), false)
 })
-test('첨부 샘플의 두 로딩 구간을 전체 CT 3초 한 건으로 집계한다', () => {
+test('PA10·PA20 모의 로딩 네 구간을 전체 CT 7.5초 한 건으로 집계한다', () => {
   const read = createMockStatistics(Date.parse(startedAt)).daily
   const [row] = read('mock-recipe', range)
-  assert.deepEqual([row.production, row.errors, row.averageSeconds, row.minSeconds, row.maxSeconds], [1, 1, 3, 3, 3])
+  assert.deepEqual([row.production, row.errors, row.averageSeconds, row.minSeconds, row.maxSeconds], [1, 1, 7.5, 7.5, 7.5])
   assert.equal(read('mock-secondary-recipe', range)[0].production, 0)
 })
 
@@ -95,7 +95,7 @@ test('오늘 수량은 시작일 기준, 최근 CT는 날짜와 무관하게 마
 
 test('모의 생산 모니터는 선택 레시피별로 집계하고 CT가 없으면 null을 반환한다', () => {
   const stats = createMockStatistics(Date.parse(startedAt))
-  assert.deepEqual(stats.summary('mock-recipe'), { production: 0, errors: 0, latestSeconds: 3 })
+  assert.deepEqual(stats.summary('mock-recipe'), { production: 0, errors: 0, latestSeconds: 7.5 })
   assert.deepEqual(stats.summary('mock-secondary-recipe'), { production: 0, errors: 0, latestSeconds: null })
 })
 
@@ -105,4 +105,41 @@ test('주 선택은 월이 바뀌어도 이어지며 보관 기간 경계에서�
   assert.deepEqual(statisticsWeek(Date.parse('2026-11-30'), limits), { start: '2026-11-29', end: '2026-12-05' })
   assert.deepEqual(statisticsWeek(Date.parse('2026-12-01'), limits), { start: '2026-11-29', end: '2026-12-05' })
   assert.deepEqual(statisticsWeek(Date.parse('2026-12-09'), limits), { start: '2026-12-06', end: '2026-12-09' })
+})
+
+test('최근 작업은 레시피 로그 전체를 조회하고 운영 사용자 로그의 사이클만 표시한다', async () => {
+  function workLog(runId, event, time, fields = {}) {
+    const entry = log(runId, event, time, 0)
+    return { ...entry, mode: 'run', category: 'user', tags: event.startsWith('loading') ? ['ct', 'recent-work'] : ['ct'], data: { ...entry.data, ...fields } }
+  }
+  const paired = { jig: 'PA10 지그', station: 'PL20, PL30' }
+  const single = { jig: 'PA20 지그', station: 'PL60' }
+  const pages = [
+    { hasMore: true, items: [
+      { ...workLog('debug', 'cycle-end', 25), mode: 'debug' },
+      { ...workLog('debug', 'cycle-start', 24), mode: 'debug' },
+      { ...workLog('block', 'cycle-end', 23), category: 'block' },
+      { ...workLog('block', 'cycle-start', 22), category: 'block' },
+    ] },
+    { hasMore: true, items: [workLog('b', 'cycle-end', 18), workLog('b', 'loading-end', 15, paired)] },
+    { hasMore: false, items: [
+      workLog('b', 'loading-start', 13, { ...paired, position: 'PL20: 2층 11번, PL30: 1층 43번' }),
+      workLog('b', 'cycle-start', 10), workLog('a', 'cycle-end', 7),
+      workLog('a', 'loading-start', 3, { ...single, position: '1층 2행 2열 3단' }),
+      workLog('a', 'cycle-start', 0),
+    ] },
+  ]
+  const requests = []
+  const rows = await readRecentWork('selected', async path => {
+    requests.push(new URL(path, 'http://mock').searchParams)
+    return { json: async () => pages.shift() }
+  })
+  assert.deepEqual(Object.fromEntries(requests[0]), { recipeId: 'selected', order: 'desc', limit: '1000' })
+  assert.equal(requests[1].get('to'), timestamp(22))
+  assert.equal(requests[2].get('to'), timestamp(15))
+  assert.deepEqual(rows.map(row => row.seconds), [8, 7])
+  assert.deepEqual(rows[0].loading[paired.station], { seconds: 2, positions: [
+    { station: 'PL20', floor: '2층', cell: '11번' }, { station: 'PL30', floor: '1층', cell: '43번' },
+  ] })
+  assert.equal(rows[1].loading.PL60, undefined)
 })

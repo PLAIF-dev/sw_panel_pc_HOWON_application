@@ -2,6 +2,7 @@ import { messages } from '../../../shared/ko-KR'
 import type { SlaveSignal } from './fieldSignals'
 import type { RobotProxyStatus } from '../robotProxyStatus'
 import type { DailyStatistics, DateRange, ProductionSummary } from './dailyStatistics'
+import type { RecentWork } from './recentWork'
 import type { RobotArm } from './magnetFeedback'
 
 export type Recipe = { recipeId: string; name: string; type: 'recipe' | 'trainingRecipe' }
@@ -32,6 +33,7 @@ export type ParameterChange = { id: string; value: ParameterValue }
 export interface PanelApi {
   readProductionSummary(recipeId: string, signal: AbortSignal): Promise<ProductionSummary>
   readDailyStatistics(recipeId: string, range: DateRange, signal: AbortSignal): Promise<DailyStatistics[]>
+  readRecentWork(recipeId: string, signal: AbortSignal): Promise<RecentWork[]>
   version(): Promise<string>
   recipes(): Promise<Recipe[]>
   controlMode(): Promise<ControlMode>

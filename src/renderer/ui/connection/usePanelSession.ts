@@ -63,6 +63,7 @@ export function usePanelSession(
       dismissRunStartError: () => session.current?.dismissRunStartError(),
       readProductionSummary: async (...args: Parameters<PanelSession['readProductionSummary']>) => activeSession().readProductionSummary(...args),
       readDailyStatistics: async (...args: Parameters<PanelSession['readDailyStatistics']>) => activeSession().readDailyStatistics(...args),
+      readRecentWork: async (...args: Parameters<PanelSession['readRecentWork']>) => activeSession().readRecentWork(...args),
       readParameters: async (...args: Parameters<PanelSession['readParameters']>) => activeSession().readParameters(...args),
       saveParameters: async (...args: Parameters<PanelSession['saveParameters']>) => activeSession().saveParameters(...args),
     }

@@ -142,6 +142,10 @@ export function createMockPanelTransport(): PanelTransportFactory {
           requestSignal.throwIfAborted()
           return server.statistics.daily(id, range)
         },
+        async readRecentWork(id, requestSignal) {
+          requestSignal.throwIfAborted()
+          return server.statistics.recent(id)
+        },
         async version() {
           signal.throwIfAborted()
           return messages.mockServer

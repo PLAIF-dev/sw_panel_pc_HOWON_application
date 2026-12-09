@@ -39,6 +39,7 @@ export type PanelSession = {
   dismissRunStartError: () => void
   readProductionSummary: PanelApi['readProductionSummary']
   readDailyStatistics: PanelApi['readDailyStatistics']
+  readRecentWork: PanelApi['readRecentWork']
   readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
   saveParameters: (recipeId: string, scope: ParameterScope, changes: ParameterChange[]) => Promise<PromiseSettledResult<void>[]>
   close: () => Promise<void>
@@ -684,6 +685,7 @@ export function createPanelSession(
     },
     readProductionSummary: api.readProductionSummary,
     readDailyStatistics: api.readDailyStatistics,
+    readRecentWork: api.readRecentWork,
     async readParameters(recipeId, scope, signal) {
       await parameterWrite
       if (abort.signal.aborted || !apiConnected) throw new Error(messages.apiRequired)

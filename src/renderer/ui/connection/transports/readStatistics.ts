@@ -1,4 +1,5 @@
 import { aggregateDailyStatistics, dateBounds, koreanDate, measuredCycles, type CycleLog, type DateRange, type HistoryRun } from '../dailyStatistics.ts'
+import { recentWorkRows } from '../recentWork.ts'
 import { messages } from '../../../../shared/ko-KR.ts'
 
 async function readRuns(recipeId: string, range: DateRange, get: (path: string) => Promise<Response>) {
@@ -50,6 +51,19 @@ async function* logPages(query: URLSearchParams, get: (path: string) => Promise<
     if (!cursor || cursor === query.get(cursorKey)) throw new Error(messages.invalidServerResponse)
     query.set(cursorKey, cursor)
   }
+}
+
+export async function readRecentWork(recipeId: string, get: (path: string) => Promise<Response>) {
+  const query = new URLSearchParams({ recipeId, order: 'desc', limit: '1000' })
+  const logs: CycleLog[] = []
+  for await (const page of logPages(query, get)) {
+    for (const log of page) {
+      if (log.mode !== 'run' || log.category !== 'user') continue
+      const event = log.data?.event
+      if (event === 'cycle-start' || event === 'cycle-end' || event === 'loading-start' || event === 'loading-end') logs.push(log)
+    }
+  }
+  return recentWorkRows(logs)
 }
 
 async function latestCycle(recipeId: string, get: (path: string) => Promise<Response>) {

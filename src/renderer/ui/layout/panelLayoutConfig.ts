@@ -6,6 +6,7 @@ export type PanelBlockId =
   | 'parameter-editor'
   | 'parameter-keypad'
   | 'statistics-table'
+  | 'recent-work-table'
   | 'favorite-settings'
   | 'server-settings'
 
@@ -42,9 +43,12 @@ export const panelLayouts: Record<PanelId, PanelLayoutDefinition> = {
   },
   statistics: {
     columns: 'minmax(0, 1fr)',
-    rows: 'var(--daily-statistics-height)',
-    areas: ['statistics'],
-    blocks: [{ id: 'statistics-table', area: 'statistics' }],
+    rows: 'var(--daily-statistics-height) minmax(236px, 1fr)',
+    areas: ['statistics', 'recent'],
+    blocks: [
+      { id: 'statistics-table', area: 'statistics' },
+      { id: 'recent-work-table', area: 'recent' },
+    ],
   },
   settings: {
     columns: 'minmax(0, 1fr) 420px',

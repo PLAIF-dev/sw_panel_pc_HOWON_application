@@ -9,7 +9,15 @@ export type DailyStatistics = {
 }
 export type ProductionSummary = { production: number; errors: number; latestSeconds: number | null }
 export type HistoryRun = { runId: string; startedAt: string; completedAt?: string | null; status: string; success: boolean | null }
-export type CycleLog = { id: string; runId: string; timestamp: string; data?: { event?: unknown; cycle?: unknown } | null }
+export type CycleLog = {
+  id: string
+  runId: string
+  timestamp: string
+  category?: string
+  mode?: string
+  tags?: string[]
+  data?: { event?: unknown; cycle?: unknown; jig?: unknown; station?: unknown; position?: unknown } | null
+}
 
 const day = 86_400_000
 const kstOffset = 9 * 3_600_000

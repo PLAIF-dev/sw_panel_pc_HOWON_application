@@ -6,6 +6,7 @@ import { StatisticsWeekPicker } from '../components/StatisticsWeekPicker'
 import { DataTable, type TableColumn } from '../components/DataTable'
 import { PanelSection } from '../components/PanelSection'
 import { PanelGrid } from '../layout/PanelGrid'
+import { RecentWorkPanel } from './RecentWorkPanel'
 
 const fields: Record<keyof DailyStatistics, string> = {
   date: messages.date,
@@ -23,10 +24,11 @@ const columns: TableColumn<DailyStatistics>[] = (Object.keys(fields) as (keyof D
   render: (row) => typeof row[id] === 'number' ? numberFormat.format(row[id]) : row[id] ?? '—',
 }))
 
-export function StatisticsPanel({ connected, recipe, read }: {
+export function StatisticsPanel({ connected, recipe, read, readRecent }: {
   connected: boolean
   recipe?: Recipe | null
   read: PanelApi['readDailyStatistics']
+  readRecent: PanelApi['readRecentWork']
 }) {
   const limits = statisticsDateLimits()
   const [range, setRange] = useState(() => statisticsWeek(Date.parse(limits.end), limits))
@@ -63,6 +65,7 @@ export function StatisticsPanel({ connected, recipe, read }: {
           />
         </PanelSection>
       ),
+      'recent-work-table': <RecentWorkPanel connected={connected} recipeId={recipeId} read={readRecent} />,
     }} />
   )
 }

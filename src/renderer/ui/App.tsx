@@ -162,6 +162,8 @@ export default function App({ transport, storagePrefix = '' }: {
       proxy={connection.proxy}
       robotConnection={connection.robotControl.connection}
       fieldSignals={connection.fieldSignals}
+      runStartError={connection.runStartError}
+      onDismissRunStartError={session.dismissRunStartError}
       testAlarms={import.meta.env.DEV ? testAlarms : undefined}
     />
   )

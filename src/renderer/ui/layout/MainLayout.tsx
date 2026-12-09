@@ -1,6 +1,7 @@
 import { messages } from '../../../shared/ko-KR'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import panelLogo from '../../assets/panel-logo.png'
+import { TouchButton } from '../components/TouchButton'
 import type { RobotProxyStatus } from '../robotProxyStatus'
 import { signalLabels, type FieldSignals, type SignalState } from '../connection/fieldSignals'
 import type { RobotConnectionState, ServerConnectionState } from '../serverConnection'
@@ -21,6 +22,8 @@ type MainLayoutProps = {
   robotConnection: RobotConnectionState
   testAlarms?: SampleAlarmMasks
   fieldSignals: FieldSignals
+  runStartError: string | null
+  onDismissRunStartError: () => void
   onTabChange: (id: PanelId) => void
 }
 
@@ -55,6 +58,8 @@ export function MainLayout({
   proxy,
   robotConnection,
   fieldSignals,
+  runStartError,
+  onDismissRunStartError,
   testAlarms,
   onTabChange,
 }: MainLayoutProps) {
@@ -89,6 +94,16 @@ export function MainLayout({
     return () => dialog.close()
   }, [showAlarm])
 
+  const runErrorDialogRef = useRef<HTMLDialogElement>(null)
+  const runErrorId = useId()
+  const showRunStartError = runStartError !== null && !showAlarm
+  useLayoutEffect(() => {
+    const dialog = runErrorDialogRef.current
+    if (!dialog || !showRunStartError) return
+    dialog.showModal()
+    return () => dialog.close()
+  }, [showRunStartError])
+
   return (
     <div className="main-layout" data-connection-state={connectionState}>
       <header className="topbar">
@@ -122,6 +137,16 @@ export function MainLayout({
       <main className="main-layout-body">
         <div className="page-content" key={activeTab}>{activeItem?.content}</div>
       </main>
+      <dialog ref={runErrorDialogRef} className="run-start-error-dialog" role="alertdialog"
+        aria-labelledby={runErrorId} aria-describedby={`${runErrorId}-detail`}
+        onCancel={(event) => { event.preventDefault(); onDismissRunStartError() }}>
+        <h2 id={runErrorId}>{messages.runStartErrorTitle}</h2>
+        <p id={`${runErrorId}-detail`}>
+          {messages.runStartFailed}
+          {runStartError && <span className="run-start-error-detail">{runStartError}</span>}
+        </p>
+        <TouchButton variant="primary" onClick={onDismissRunStartError}>{messages.confirm}</TouchButton>
+      </dialog>
       <dialog ref={dialogRef} className="alarm-dialog" role="alertdialog"
         aria-labelledby="alarm-title" aria-describedby="alarm-sources" onCancel={(event) => event.preventDefault()}>
         <h2 id="alarm-title">{messages.emergencyAlarm}</h2>

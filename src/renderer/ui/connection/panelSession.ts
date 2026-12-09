@@ -36,6 +36,7 @@ export type PanelSession = {
   setMagnet: (arm: RobotArm, enabled: boolean) => Promise<void>
   applySpeed: (recipeId: string, speed: number) => Promise<void>
   executeCommand: (action: RecipeCommand, recipeId: string, resumeSpeed?: number) => Promise<void>
+  dismissRunStartError: () => void
   readProductionSummary: PanelApi['readProductionSummary']
   readDailyStatistics: PanelApi['readDailyStatistics']
   readParameters: (recipeId: string, scope: ParameterScope, signal?: AbortSignal) => Promise<{ parameters: Awaited<ReturnType<PanelApi['recipeParameters']>>; revision: number }>
@@ -494,7 +495,7 @@ export function createPanelSession(
       modeError = runError = null
       report({
         ...initialConnection, command, handGuidePending, modeChangePending: snapshot.modeChangePending,
-        controlManagerPending: snapshot.controlManagerPending,
+        controlManagerPending: snapshot.controlManagerPending, runStartError: snapshot.runStartError,
         magnetPending: snapshot.magnetPending, speedChangePending: snapshot.speedChangePending,
         message: messages.checkAddressAfterError(connectionError(error)),
       })
@@ -644,7 +645,7 @@ export function createPanelSession(
     async executeCommand(action, recipeId, resumeSpeed) {
       if (command || (action === 'run' && parameterWrite) || abort.signal.aborted || selected !== recipeId || !canCommand(snapshot, recipeId, action)) return
       command = action
-      report({ command, commandError: null })
+      report({ command, commandError: null, runStartError: null })
       const stillAllowed = () => !abort.signal.aborted && selected === recipeId &&
         canCommand(snapshot, recipeId, action)
       try {
@@ -664,7 +665,8 @@ export function createPanelSession(
           report({ restoreSpeed: null })
         }
       } catch (error) {
-        report({ commandError: connectionError(error) })
+        const message = connectionError(error)
+        report(action === 'run' ? { runStartError: message } : { commandError: message })
         checkHttpFailure(error)
         if (error instanceof HttpResponseError && error.status === 409) void readMode()
         if (error instanceof HttpResponseError && error.status === 404) void refreshRecipes()
@@ -676,6 +678,9 @@ export function createPanelSession(
           report({ command: null })
         }
       }
+    },
+    dismissRunStartError() {
+      report({ runStartError: null })
     },
     readProductionSummary: api.readProductionSummary,
     readDailyStatistics: api.readDailyStatistics,

@@ -276,11 +276,14 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .connection-statuses [data-kind="connection"]:not([data-status="connected"]) { --status-color: var(--status-negative); }
 .gnb-status-indicator { flex: 0 0 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .gnb-status-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.alarm-dialog { width: min(640px, calc(100vw - 32px)); margin: auto; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line); border-top: 5px solid var(--red); border-radius: 12px; color: var(--ink); background: var(--panel); box-shadow: 0 12px 40px #18233340; }
-.alarm-dialog::backdrop { background: rgb(14 21 32 / 60%); }
-.alarm-dialog h2 { margin: 0; color: var(--red); font-size: 36px; }
+:is(.alarm-dialog, .run-start-error-dialog) { width: min(640px, calc(100vw - 32px)); margin: auto; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line); border-top: 5px solid var(--red); border-radius: 12px; color: var(--ink); background: var(--panel); box-shadow: 0 12px 40px #18233340; }
+:is(.alarm-dialog, .run-start-error-dialog)::backdrop { background: rgb(14 21 32 / 60%); }
+:is(.alarm-dialog, .run-start-error-dialog) h2 { margin: 0; color: var(--red); font-size: 36px; }
 .alarm-dialog ul { display: grid; gap: 10px; margin: 24px 0 36px; padding-inline-start: 1.3em; font-size: 28px; }
 .alarm-dialog button { width: 100%; min-height: 68px; }
+.run-start-error-dialog p { max-height: 45vh; overflow: auto; margin: 20px 0 28px; font-size: 22px; line-height: 1.5; }
+.run-start-error-detail { display: block; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-start-error-dialog > .touch-button { display: flex; margin-inline-start: auto; min-width: 120px; }
 @media (max-width: 1500px) {
   .topbar { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 16px; padding-bottom: 8px; }
   .main-nav { min-height: 60px; }

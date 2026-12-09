@@ -60,6 +60,7 @@ export function usePanelSession(
       setMagnet: (...args: Parameters<PanelSession['setMagnet']>) => session.current?.setMagnet(...args),
       applySpeed: async (...args: Parameters<PanelSession['applySpeed']>) => activeSession().applySpeed(...args),
       executeCommand: (...args: Parameters<PanelSession['executeCommand']>) => session.current?.executeCommand(...args),
+      dismissRunStartError: () => session.current?.dismissRunStartError(),
       readProductionSummary: async (...args: Parameters<PanelSession['readProductionSummary']>) => activeSession().readProductionSummary(...args),
       readDailyStatistics: async (...args: Parameters<PanelSession['readDailyStatistics']>) => activeSession().readDailyStatistics(...args),
       readParameters: async (...args: Parameters<PanelSession['readParameters']>) => activeSession().readParameters(...args),

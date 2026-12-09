@@ -23,10 +23,11 @@ export function FavoriteRecipesCard({ recipes, selectedId, connected, notice, on
           const recipe = recipes[slot]
           return (
             <TouchButton key={slot} disabled={!connected || !recipe} className="recipe-button"
+              aria-label={recipe ? undefined : messages.emptyFavoriteSlot(slot + 1)}
               selected={recipe !== undefined && selectedId === recipe.recipeId}
               onClick={() => { if (recipe) onSelect(recipe.recipeId) }}>
               <FavoriteSlotNumber index={slot} as="b" />
-              <span className="favorite-name">{recipe?.name ?? messages.emptySlot}</span>
+              {recipe && <span className="favorite-name">{recipe.name}</span>}
             </TouchButton>
           )
         })}

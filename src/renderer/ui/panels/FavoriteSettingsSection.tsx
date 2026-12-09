@@ -87,17 +87,15 @@ export function FavoriteSettingsSection({
               )}
             </PanelCard>
           ) : (
-            <PanelCard className="favorite-slot empty" key={`empty-${index}`}>
-              <FavoriteSlotNumber index={index} />{messages.emptySlot}
+            <PanelCard className="favorite-slot empty" key={`empty-${index}`} role="group"
+              aria-label={messages.emptyFavoriteSlot(index + 1)}>
+              <FavoriteSlotNumber index={index} />
             </PanelCard>
           )
         })}
       </div>
       <div className="section-subhead">
-        <div>
-          <h2>{messages.registeredRecipes}</h2>
-          <span>{draft ? messages.addAfterReorder : messages.addFavoriteHint}</span>
-        </div>
+        <h2>{messages.registeredRecipes}</h2>
         <TouchButton disabled={!online} onClick={onRefreshRecipes}>{messages.refreshCatalog}</TouchButton>
       </div>
       {!online && <p className="empty-note">{messages.apiRequired}</p>}

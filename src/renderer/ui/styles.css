@@ -178,7 +178,7 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 
 .favorite-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .favorite-slot { position: relative; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; border: 1px dashed #adc4e4; border-radius: 9px; background: #fbfdff; }
-.favorite-slot.empty { align-items: center; justify-content: center; border-color: #d9dfe7; color: #6d7785; font-size: 18px; }
+.favorite-slot.empty { align-items: center; justify-content: center; border-color: #d9dfe7; }
 .favorite-slot.filled { border: 1px solid #d9e2ef; background: #f9fbfe; }
 .favorite-order-actions { display: flex; align-items: center; gap: 8px; }
 .favorite-order-actions > .touch-button { min-width: 144px; }
@@ -187,10 +187,8 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .favorite-slot > b { color: #31435b; font-size: 18px; }
 .remove-button { min-height: 56px; border: 2px solid var(--button-border); border-radius: 6px; color: #728094; background: #fff; font-size: 18px; font-weight: 650; cursor: pointer; }
 .remove-button:not(:disabled):hover { border-color: var(--status-negative); color: var(--status-negative); }
-.section-subhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 29px 0 12px; }
-.section-subhead h2 { display: inline; margin: 0 9px 0 0; font-size: 18px; }
-.section-subhead span, .section-subhead small { color: #909aa7; font-size: 18px; }
-.section-subhead small { text-align: right; }
+.section-subhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 29px 0 12px; }
+.section-subhead h2 { margin: 0; font-size: 18px; }
 .recipe-grid.all-recipes { grid-template-columns: repeat(3, 1fr); }
 .all-recipes .touch-button { min-height: 71px; justify-content: space-between; padding: 10px 14px; font-size: 18px; }
 .all-recipes .touch-button.in-favorites { border-color: #5f7da6; color: #425f87; background: #f5f8fd; }
@@ -296,7 +294,6 @@ td em { margin-left: 9px; padding: 4px 7px; border-radius: 5px; color: var(--blu
 .recipe-grid.compact .recipe-button:disabled { color: #596777; background: #f6f8fa; opacity: 1; }
 .selected .favorite-number { background: #fff; }
 .favorite-setting-title { display: flex; align-items: center; gap: 10px; }
-.favorite-slot.empty { gap: 8px; }
 .speed-settings {
   display: grid;
   align-items: center;

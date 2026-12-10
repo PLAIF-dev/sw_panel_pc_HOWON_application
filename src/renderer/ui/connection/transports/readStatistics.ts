@@ -1,5 +1,6 @@
 import { aggregateDailyStatistics, dateBounds, koreanDate, measuredCycles, type CycleLog, type DateRange, type HistoryRun } from '../dailyStatistics.ts'
 import { recentWorkRows } from '../recentWork.ts'
+import { recentWorkCsvTag } from '../recentWorkCsv.ts'
 import { messages } from '../../../../shared/ko-KR.ts'
 
 async function readRuns(recipeId: string, range: DateRange, get: (path: string) => Promise<Response>) {
@@ -30,10 +31,13 @@ export async function readStatistics(recipeId: string, range: DateRange, get: (p
     // 날짜 경계를 넘어 종료된 실행의 마지막 로그까지 한 범위로 읽는다.
     const end = successful.reduce((max, run) => Math.max(max, run.completedAt ? Date.parse(run.completedAt) : Date.now()), bounds.from)
     const logQuery = new URLSearchParams({ ...base, to: new Date(end + 1).toISOString(), category: 'user', tags: 'ct', order: 'asc', limit: '1000' })
+    logQuery.append('tags', recentWorkCsvTag)
     const ids = new Set(successful.map(run => run.runId))
     for await (const items of logPages(logQuery, get)) {
       for (const log of items) {
-        if (ids.has(log.runId) && (log.data?.event === 'cycle-start' || log.data?.event === 'cycle-end')) logs.push(log)
+        if (!ids.has(log.runId)) continue
+        const event = log.data?.event
+        if (log.tags?.includes(recentWorkCsvTag) || event === 'cycle-start' || event === 'cycle-end') logs.push(log)
       }
     }
   }
@@ -60,7 +64,8 @@ export async function readRecentWork(recipeId: string, get: (path: string) => Pr
     for (const log of page) {
       if (log.mode !== 'run' || log.category !== 'user') continue
       const event = log.data?.event
-      if (event === 'cycle-start' || event === 'cycle-end' || event === 'loading-start' || event === 'loading-end') logs.push(log)
+      if (log.tags?.includes(recentWorkCsvTag) ||
+          event === 'cycle-start' || event === 'cycle-end' || event === 'loading-start' || event === 'loading-end') logs.push(log)
     }
   }
   return recentWorkRows(logs)

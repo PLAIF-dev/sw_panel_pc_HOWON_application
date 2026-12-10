@@ -1,4 +1,5 @@
 import type { CycleLog } from './dailyStatistics.ts'
+import { readRecentWorkCsv, recentWorkCsvTag } from './recentWorkCsv.ts'
 
 export const loadingStations = {
   'PL20, PL30': { jig: 'PA10 지그', positions: ['PL20', 'PL30'] },
@@ -32,25 +33,82 @@ function duration(pair: Pair) {
   if (Number.isFinite(start) && Number.isFinite(end) && end >= start) return { start, end, seconds: (end - start) / 1000 }
 }
 
+function formatPosition(station: string, floor: string, cell: string, stack?: string): Position {
+  return { station, floor: floor + '층', cell: cell + '번' + (stack ? ' · ' + stack + '단' : '') }
+}
+
+function parsePosition(station: string, text: string): Position[] {
+  const match = /^(\d+)층\s+(?:(\d+)번|(\d+)행\s*(\d+)열|(\d+)\|(\d+)번)(?:\s+(\d+)단)?$/.exec(text)
+  if (!match) return []
+  const [, floor, cell, row, column, oldRow, oldColumn, stack] = match
+  return [formatPosition(station, floor, cell ?? ((row ?? oldRow) + (column ?? oldColumn)), stack)]
+}
+
 function readPositions(position: unknown, station: LoadingStation): Position[] {
   if (typeof position !== 'string') return []
   const parts = position.split(/,\s*/)
   return loadingStations[station].positions.flatMap((label) => {
     const part = parts.find((value) => value.startsWith(label + ':'))
     const text = part?.slice(label.length + 1).trim() ?? (parts.length === 1 && station === 'PL60' ? position.trim() : '')
-    const match = /^(\d+층)\s+(?:(\d+)번|(\d+)행\s*(\d+)열|(\d+)\|(\d+)번)(?:\s+(\d+단))?$/.exec(text)
-    if (!match) return []
-    const [, floor, cell, row, column, oldRow, oldColumn, stack] = match
-    return [{ station: label, floor, cell: (cell ?? ((row ?? oldRow) + (column ?? oldColumn))) + '번' + (stack ? ' · ' + stack : '') }]
+    return parsePosition(label, text)
   })
+}
+
+function readCsvPositions(station: LoadingStation, floorColumn: string, cellColumn: string): Position[] {
+  const floor = floorColumn.trim()
+  const coordinates = station === 'PL60' ? /^(\d+)(?:\|(\d+))?\|(\d+)$/ : /^(\d+)(?:\|(\d+))?$/
+  const position = coordinates.exec(cellColumn.trim())
+  if (position && /^\d+$/.test(floor)) {
+    const [, cellOrRow, column = '', stack] = position
+    return loadingStations[station].positions.map(label => formatPosition(label, floor, cellOrRow + column, stack))
+  }
+
+  const shared = parsePosition(station, floorColumn + ' ' + cellColumn)[0]
+  if (shared) return loadingStations[station].positions.map(label => ({ ...shared, station: label }))
+  const floors = floorColumn.split(',').map(value => value.trim())
+  const cells = cellColumn.split(',').map(value => value.trim())
+  return loadingStations[station].positions.flatMap(label => {
+    const prefix = label + ' '
+    const labeledFloor = floors.find(value => value.startsWith(prefix))
+    const cell = cells.find(value => value.startsWith(prefix))
+    return labeledFloor && cell ? parsePosition(label, labeledFloor.slice(prefix.length) + ' ' + cell.slice(prefix.length)) : []
+  })
+}
+
+function readCsvRow(log: CycleLog): RecentWork | undefined {
+  const csv = readRecentWorkCsv(log.message)
+  if (!csv) return
+  const [, floor10, cell10, , , floor20, cell20, , floor60, cell60] = csv.columns
+  const [startedAt, first, second, third, fourth, endedAt] = csv.times
+  return {
+    id: log.id,
+    startedAt,
+    seconds: (endedAt - startedAt) / 1000,
+    loading: {
+      'PL20, PL30': { seconds: (first - startedAt) / 1000, positions: readCsvPositions('PL20, PL30', floor10, cell10) },
+      PL10: { seconds: (second - first) / 1000, positions: [] },
+      'PL40, PL50': { seconds: (third - second) / 1000, positions: readCsvPositions('PL40, PL50', floor20, cell20) },
+      PL60: { seconds: (fourth - third) / 1000, positions: readCsvPositions('PL60', floor60, cell60) },
+    },
+  }
 }
 
 export function recentWorkRows(logs: CycleLog[]): RecentWork[] {
   const cycles = new Map<string, Cycle>()
+  const rows: RecentWork[] = []
   const seen = new Set<string>()
   for (const log of logs) {
+    if (seen.has(log.id) || !log.runId) continue
+    if (log.tags?.includes(recentWorkCsvTag)) {
+      const row = readCsvRow(log)
+      if (row) {
+        seen.add(log.id)
+        rows.push(row)
+      }
+      continue
+    }
     const { event, cycle, jig, station } = log.data ?? {}
-    if (seen.has(log.id) || !log.runId || !(typeof cycle === 'number' ? Number.isFinite(cycle) : typeof cycle === 'string' && cycle.trim())) continue
+    if (!(typeof cycle === 'number' ? Number.isFinite(cycle) : typeof cycle === 'string' && cycle.trim())) continue
     const isCycle = event === 'cycle-start' || event === 'cycle-end'
     const isLoading = event === 'loading-start' || event === 'loading-end'
     if (!isCycle && !isLoading) continue
@@ -71,9 +129,9 @@ export function recentWorkRows(logs: CycleLog[]): RecentWork[] {
     cycles.set(id, work)
   }
 
-  return [...cycles].flatMap(([id, work]) => {
+  for (const [id, work] of cycles) {
     const cycle = duration(work.bounds)
-    if (!cycle) return []
+    if (!cycle) continue
     const loading: RecentWork['loading'] = {}
     for (const [station, pair] of work.loading) {
       const span = duration(pair)
@@ -81,6 +139,7 @@ export function recentWorkRows(logs: CycleLog[]): RecentWork[] {
         loading[station] = { seconds: span.seconds, positions: readPositions(pair.start?.data?.position, station) }
       }
     }
-    return [{ id, startedAt: cycle.start, seconds: cycle.seconds, loading }]
-  }).sort((left, right) => right.startedAt - left.startedAt)
+    rows.push({ id, startedAt: cycle.start, seconds: cycle.seconds, loading })
+  }
+  return rows.sort((left, right) => right.startedAt - left.startedAt)
 }

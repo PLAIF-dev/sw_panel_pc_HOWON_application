@@ -1,0 +1,150 @@
+{
+  "name": "최근 작업 CSV 로그 샘플",
+  "type": "recipe",
+  "stopTargetId": null,
+  "phases": [
+    {
+      "id": "work-cycle",
+      "name": "작업 사이클",
+      "columns": [
+        {
+          "id": "main",
+          "blocks": [
+            {
+              "id": "capture-start",
+              "kind": "parameterWrite",
+              "name": "사이클 시작 시각 저장",
+              "nextId": "load-pl20-pl30",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "ct-started-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "load-pl20-pl30",
+              "kind": "timeWait",
+              "name": "PL20 PL30 로딩 대기",
+              "nextId": "end-pl20-pl30",
+              "settings": [{ "name": "time", "valueType": "int", "value": 1250 }]
+            },
+            {
+              "id": "end-pl20-pl30",
+              "kind": "parameterWrite",
+              "name": "PL20 PL30 종료 시각 저장",
+              "nextId": "load-pl10",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "pl20-pl30-ended-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "load-pl10",
+              "kind": "timeWait",
+              "name": "PL10 로딩 대기",
+              "nextId": "end-pl10",
+              "settings": [{ "name": "time", "valueType": "int", "value": 600 }]
+            },
+            {
+              "id": "end-pl10",
+              "kind": "parameterWrite",
+              "name": "PL10 종료 시각 저장",
+              "nextId": "load-pl40-pl50",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "pl10-ended-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "load-pl40-pl50",
+              "kind": "timeWait",
+              "name": "PL40 PL50 로딩 대기",
+              "nextId": "end-pl40-pl50",
+              "settings": [{ "name": "time", "valueType": "int", "value": 1400 }]
+            },
+            {
+              "id": "end-pl40-pl50",
+              "kind": "parameterWrite",
+              "name": "PL40 PL50 종료 시각 저장",
+              "nextId": "before-pl60",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "pl40-pl50-ended-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "before-pl60",
+              "kind": "timeWait",
+              "name": "PL60 진입 전 대기",
+              "nextId": "load-pl60",
+              "settings": [{ "name": "time", "valueType": "int", "value": 3225 }]
+            },
+            {
+              "id": "load-pl60",
+              "kind": "timeWait",
+              "name": "PL60 로딩 대기",
+              "nextId": "end-pl60",
+              "settings": [{ "name": "time", "valueType": "int", "value": 825 }]
+            },
+            {
+              "id": "end-pl60",
+              "kind": "parameterWrite",
+              "name": "PL60 종료 시각 저장",
+              "nextId": "capture-end",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "pl60-ended-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "capture-end",
+              "kind": "parameterWrite",
+              "name": "사이클 종료 시각 저장",
+              "nextId": "write-recent-work",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "ct-ended-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "write-recent-work",
+              "kind": "logWrite",
+              "name": "최근 작업 CSV 한 줄 기록",
+              "settings": [
+                { "name": "tags", "valueType": "string", "value": ["recent-work-csv"] },
+                {
+                  "name": "message",
+                  "valueType": "string",
+                  "value": "PARAM(\"ct-started-at\") + \",\" + \"\\\"PL20 \" + PARAM(\"pl20-floor\") + \"층, PL30 \" + PARAM(\"pl30-floor\") + \"층\\\",\" + \"\\\"PL20 \" + PARAM(\"pl20-row\") + PARAM(\"pl20-column\") + \"번, PL30 \" + PARAM(\"pl30-row\") + PARAM(\"pl30-column\") + \"번\\\",\" + PARAM(\"pl20-pl30-ended-at\") + \",\" + PARAM(\"pl10-ended-at\") + \",\" + \"\\\"PL40 \" + PARAM(\"pl40-floor\") + \"층, PL50 \" + PARAM(\"pl50-floor\") + \"층\\\",\" + \"\\\"PL40 \" + PARAM(\"pl40-row\") + PARAM(\"pl40-column\") + \"번, PL50 \" + PARAM(\"pl50-row\") + PARAM(\"pl50-column\") + \"번\\\",\" + PARAM(\"pl40-pl50-ended-at\") + \",\" + PARAM(\"pl60-floor\") + \"층,\" + PARAM(\"pl60-cell\") + \"번 \" + PARAM(\"pl60-stack\") + \"단,\" + PARAM(\"pl60-ended-at\") + \",\" + PARAM(\"ct-ended-at\")"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "backgroundPhases": [],
+  "dynamicParams": [
+    { "kind": "string", "id": "ct-started-at", "name": "사이클 시작 시각", "defaultValue": "", "value": "" },
+    { "kind": "string", "id": "ct-ended-at", "name": "사이클 종료 시각", "defaultValue": "", "value": "" },
+    { "kind": "string", "id": "pl20-pl30-ended-at", "name": "PL20 PL30 종료 시각", "defaultValue": "", "value": "" },
+    { "kind": "string", "id": "pl10-ended-at", "name": "PL10 종료 시각", "defaultValue": "", "value": "" },
+    { "kind": "string", "id": "pl40-pl50-ended-at", "name": "PL40 PL50 종료 시각", "defaultValue": "", "value": "" },
+    { "kind": "string", "id": "pl60-ended-at", "name": "PL60 종료 시각", "defaultValue": "", "value": "" },
+    { "kind": "int", "id": "pl20-floor", "name": "PL20 층수", "defaultValue": 2, "value": 2 },
+    { "kind": "int", "id": "pl20-row", "name": "PL20 행", "defaultValue": 1, "value": 1 },
+    { "kind": "int", "id": "pl20-column", "name": "PL20 열", "defaultValue": 1, "value": 1 },
+    { "kind": "int", "id": "pl30-floor", "name": "PL30 층수", "defaultValue": 1, "value": 1 },
+    { "kind": "int", "id": "pl30-row", "name": "PL30 행", "defaultValue": 2, "value": 2 },
+    { "kind": "int", "id": "pl30-column", "name": "PL30 열", "defaultValue": 2, "value": 2 },
+    { "kind": "int", "id": "pl40-floor", "name": "PL40 층수", "defaultValue": 3, "value": 3 },
+    { "kind": "int", "id": "pl40-row", "name": "PL40 행", "defaultValue": 2, "value": 2 },
+    { "kind": "int", "id": "pl40-column", "name": "PL40 열", "defaultValue": 1, "value": 1 },
+    { "kind": "int", "id": "pl50-floor", "name": "PL50 층수", "defaultValue": 2, "value": 2 },
+    { "kind": "int", "id": "pl50-row", "name": "PL50 행", "defaultValue": 3, "value": 3 },
+    { "kind": "int", "id": "pl50-column", "name": "PL50 열", "defaultValue": 2, "value": 2 },
+    { "kind": "int", "id": "pl60-floor", "name": "PL60 층수", "defaultValue": 1, "value": 1 },
+    { "kind": "int", "id": "pl60-cell", "name": "PL60 셀 번호", "defaultValue": 7, "value": 7 },
+    { "kind": "int", "id": "pl60-stack", "name": "PL60 적재 단수", "defaultValue": 3, "value": 3 }
+  ]
+}

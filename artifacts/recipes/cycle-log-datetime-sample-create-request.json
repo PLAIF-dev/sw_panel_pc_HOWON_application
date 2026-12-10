@@ -1,0 +1,95 @@
+{
+  "name": "DATETIME 사이클 로그 샘플",
+  "description": "1초 대기로 작업을 대신하고 사이클 시각과 작업 당시 슬롯을 사용자 로그 한 건에 기록합니다.",
+  "type": "recipe",
+  "stopTargetId": null,
+  "phases": [
+    {
+      "id": "cycle-phase",
+      "name": "사이클 측정",
+      "columns": [
+        {
+          "id": "main",
+          "blocks": [
+            {
+              "id": "capture-slot",
+              "kind": "parameterWrite",
+              "name": "작업 슬롯 저장",
+              "nextId": "capture-start",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "logged-slot" },
+                { "name": "value", "valueType": "string", "value": "PARAM(\"slot\")" }
+              ]
+            },
+            {
+              "id": "capture-start",
+              "kind": "parameterWrite",
+              "name": "측정 시작 시각 저장",
+              "nextId": "sample-work",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "ct-started-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "sample-work",
+              "kind": "timeWait",
+              "name": "샘플 작업 대기",
+              "nextId": "capture-end",
+              "settings": [
+                { "name": "time", "valueType": "int", "value": 1000 }
+              ]
+            },
+            {
+              "id": "capture-end",
+              "kind": "parameterWrite",
+              "name": "측정 종료 시각 저장",
+              "nextId": "advance-slot",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "ct-ended-at" },
+                { "name": "value", "valueType": "string", "value": "DATETIME()" }
+              ]
+            },
+            {
+              "id": "advance-slot",
+              "kind": "parameterWrite",
+              "name": "다음 슬롯으로 변경",
+              "nextId": "write-cycle-log",
+              "settings": [
+                { "name": "target-guid", "valueType": "string", "value": "slot" },
+                { "name": "value", "valueType": "string", "value": "PARAM(\"slot\") + 1" }
+              ]
+            },
+            {
+              "id": "write-cycle-log",
+              "kind": "logWrite",
+              "name": "사이클 로그 기록",
+              "settings": [
+                { "name": "tags", "valueType": "string", "value": ["ct"] },
+                {
+                  "name": "fields",
+                  "valueType": "string",
+                  "value": {
+                    "event": "\"cycle-summary\"",
+                    "cycle": "PARAM(\"cycle\")",
+                    "ctStartedAt": "PARAM(\"ct-started-at\")",
+                    "ctEndedAt": "PARAM(\"ct-ended-at\")",
+                    "slot": "PARAM(\"logged-slot\")"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "backgroundPhases": [],
+  "dynamicParams": [
+    { "kind": "int", "id": "cycle", "name": "사이클 번호", "readOnly": false, "runtimeEditable": false, "defaultValue": 1, "value": 1 },
+    { "kind": "int", "id": "slot", "name": "현재 슬롯", "readOnly": false, "runtimeEditable": false, "defaultValue": 11, "value": 11 },
+    { "kind": "int", "id": "logged-slot", "name": "작업 당시 슬롯", "readOnly": false, "runtimeEditable": false, "defaultValue": 0, "value": 0 },
+    { "kind": "string", "id": "ct-started-at", "name": "측정 시작 시각", "readOnly": false, "runtimeEditable": false, "defaultValue": "", "value": "" },
+    { "kind": "string", "id": "ct-ended-at", "name": "측정 종료 시각", "readOnly": false, "runtimeEditable": false, "defaultValue": "", "value": "" }
+  ]
+}

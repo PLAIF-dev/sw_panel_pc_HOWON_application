@@ -33,8 +33,9 @@ export default function App({ transport, storagePrefix = '' }: {
   const { favorites, selected } = resolved
 
   const selectedId = selected?.recipeId ?? null
-  if (connected && connection.recipes !== null && !connection.recipesError && preferences.selected !== null && !selected) {
-    setPreferences({ ...preferences, selected: null })
+  if (connected && connection.recipes !== null && !connection.recipesError &&
+    (favorites.length !== preferences.favorites.length || selectedId !== preferences.selected)) {
+    setPreferences({ favorites: favorites.map(({ recipeId }) => recipeId), selected: selectedId })
   }
 
   const baseUrl = address?.baseUrl
